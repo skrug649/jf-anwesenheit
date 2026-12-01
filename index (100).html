@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B3261E">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>JF Mengeringhausen – Anwesenheit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+:root{
+  --bg:#F3F4F6; --surface:#FFFFFF; --ink:#16202F; --muted:#5B6576; --line:#D9DDE3;
+  --red:#B3261E; --red-ink:#FFFFFF; --navy:#1E2B45;
+  --ok:#1F7A3A; --ok-bg:#DDF1E3; --warn:#8A6100; --warn-bg:#FBEFC8; --bad:#A3241B; --bad-bg:#F8DEDB;
+  --special:#2F5DA8; --special-bg:#E1E9F7;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0F141C; --surface:#18202C; --ink:#E8ECF2; --muted:#9AA4B4; --line:#2B3545;
+    --red:#D9443A; --navy:#C8D3E8;
+    --ok:#7DD39A; --ok-bg:#16382A; --warn:#F2CC6B; --warn-bg:#3A3015; --bad:#F2918A; --bad-bg:#43201E;
+    --special:#93B4F0; --special-bg:#1C2B45;
+    color-scheme: dark;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0; min-height:100%; background:var(--bg); color:var(--ink);
+  font-family:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:16px; line-height:1.45}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--red)}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif; font-weight:700; margin:0; letter-spacing:.01em}
+button,input,select{font:inherit; color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--special); outline-offset:2px}
+
+header.top{position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--red); color:var(--red-ink);
+  padding:14px 18px 12px; display:flex; align-items:center; justify-content:space-between; gap:12px}
+header.top h1{font-size:24px; line-height:1.1}
+header.top .sub{font-size:14px; opacity:.85}
+header.top .right{display:flex; gap:8px; align-items:center}
+header.top .hbtn{cursor:pointer}
+@media (max-width:420px){ header.top h1{font-size:20px} header.top .sub{display:none} header.top{padding:12px 12px 10px} }
+header.top select, header.top .hbtn{background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); color:#fff; border-radius:8px; padding:5px 9px; font-weight:600}
+header.top select option{color:#000}
+
+main{max-width:980px; margin:0 auto; padding:16px 14px 110px}
+.note{background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:15px}
+.hidden{display:none !important}
+
+nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--surface); border-top:1px solid var(--line);
+  display:grid; grid-template-columns:repeat(3,1fr); padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{background:none; border:0; padding:12px 4px 14px; font-family:"Barlow Condensed",Arial,sans-serif; font-weight:700; font-size:18px; color:var(--muted); border-top:3px solid transparent}
+nav.tabs button[aria-selected="true"]{color:var(--red); border-top-color:var(--red)}
+@media (min-width:900px){
+  nav.tabs{position:sticky; top:calc(env(safe-area-inset-top,0px) + 62px); bottom:auto; max-width:980px; margin:0 auto; border:1px solid var(--line); border-top:0; border-radius:0 0 12px 12px}
+  nav.tabs button{border-top:0; border-bottom:3px solid transparent}
+  nav.tabs button[aria-selected="true"]{border-bottom-color:var(--red)}
+  main{padding-bottom:40px}
+}
+
+.btn{border:0; border-radius:10px; padding:11px 16px; font-weight:600; background:var(--red); color:var(--red-ink)}
+.btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+.btn.small{padding:7px 12px; font-size:15px}
+.btn:disabled{opacity:.5; cursor:default}
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.spread{justify-content:space-between}
+
+.section-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin:6px 0 12px; flex-wrap:wrap}
+.section-head h2{font-size:26px}
+
+.svcgrid{display:grid; gap:10px}
+@media (min-width:900px){ .svcgrid{grid-template-columns:1fr 1fr} }
+.svc{display:flex; align-items:stretch; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; width:100%; text-align:left; padding:0}
+.svc .date{background:var(--navy); color:var(--bg); width:64px; flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px 0}
+.svc .date b{font-family:"Barlow Condensed",Arial,sans-serif; font-size:28px; line-height:1}
+.svc .date span{font-size:13px}
+.svc.special .date{background:var(--special)}
+.svc .body{padding:10px 14px; flex:1; min-width:0}
+.svc .title{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.svc .meta{font-size:14px; color:var(--muted)}
+.tag{display:inline-block; font-size:13px; font-weight:600; border-radius:6px; padding:1px 7px; margin-right:6px}
+.tag.reg{background:var(--bg); color:var(--muted); border:1px solid var(--line)}
+.tag.sp{background:var(--special-bg); color:var(--special)}
+.counts{font-size:14px; margin-top:2px}
+.counts span{margin-right:10px}
+.c-x{color:var(--ok)} .c-e{color:var(--warn)} .c-u{color:var(--bad)}
+.empty{text-align:center; color:var(--muted); padding:40px 16px; background:var(--surface); border:1px dashed var(--line); border-radius:12px}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px}
+.narrow{max-width:560px}
+label.f{display:block; font-size:14px; color:var(--muted); margin-bottom:12px}
+label.f input,label.f select{display:block; width:100%; margin-top:4px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--bg); font-size:16px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+.seg{display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:4px 0 14px}
+.seg button{border:0; background:var(--bg); padding:10px; font-weight:600; color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--navy); color:var(--bg)}
+.seg button.sp[aria-pressed="true"]{background:var(--special); color:#fff}
+
+.appell-head{margin-bottom:12px}
+.appell-head h2{font-size:28px; line-height:1.1}
+.appell-head .meta{color:var(--muted)}
+.tally{display:flex; gap:8px; margin:12px 0}
+.tally div{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 10px}
+.tally b{font-family:"Barlow Condensed",Arial,sans-serif; font-size:26px; display:block; line-height:1}
+.tally small{color:var(--muted); font-size:13px}
+.people{display:grid; gap:8px}
+@media (min-width:900px){ .people{grid-template-columns:1fr 1fr} }
+.person{display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 10px 10px 14px}
+.person .name{flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.marks{display:flex; gap:6px}
+.marks button{width:46px; height:44px; border-radius:9px; border:1px solid var(--line); background:var(--bg); font-family:"Barlow Condensed",Arial,sans-serif; font-weight:700; font-size:18px; color:var(--muted)}
+.marks button[data-v="x"][aria-pressed="true"]{background:var(--ok-bg); color:var(--ok); border-color:var(--ok)}
+.marks button[data-v="e"][aria-pressed="true"]{background:var(--warn-bg); color:var(--warn); border-color:var(--warn)}
+.marks button[data-v="u"][aria-pressed="true"]{background:var(--bad-bg); color:var(--bad); border-color:var(--bad)}
+.allx{margin:4px 0 12px}
+.group-title{font-family:"Barlow Condensed",Arial,sans-serif; font-size:19px; font-weight:700; color:var(--muted); margin:16px 0 8px; grid-column:1/-1}
+.rolesel{padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); font-size:15px}
+.rtag{font-size:12px; font-weight:600; color:var(--special); background:var(--special-bg); border-radius:5px; padding:1px 6px; margin-left:6px; vertical-align:2px}
+
+.member{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); flex-wrap:wrap}
+.member:last-child{border-bottom:0}
+.member .name{flex:1; min-width:140px; font-weight:600}
+.member.inactive .name{color:var(--muted); text-decoration:line-through}
+
+.kpis{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px}
+@media (min-width:600px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+.kpi b{font-family:"Barlow Condensed",Arial,sans-serif; font-size:34px; line-height:1; display:block}
+.kpi small{color:var(--muted); font-size:14px}
+.tablewrap{overflow-x:auto; background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:14px}
+table{border-collapse:collapse; width:100%; font-size:15px}
+th,td{padding:9px 10px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left; position:sticky; left:0; background:var(--surface)}
+th{font-size:13px; color:var(--muted); font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
+.low{color:var(--bad); font-weight:600}
+.hint{font-size:14px; color:var(--muted); margin:-4px 0 14px}
+.toast{position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:9px 16px; border-radius:20px; font-size:15px; z-index:20; max-width:90vw}
+
+.login{max-width:420px; margin:40px auto}
+.login h2{font-size:28px; margin-bottom:6px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>JF Mengeringhausen</h1>
+    <div class="sub">Anwesenheit &amp; Dienststunden</div>
+  </div>
+  <div class="right">
+    <button class="hbtn hidden" id="refreshBtn" title="Daten neu laden" aria-label="Daten neu laden">↻</button>
+    <select id="yearSel" aria-label="Jahr" class="hidden"></select>
+    <button class="hbtn hidden" id="logoutTop">Abmelden</button>
+  </div>
+</header>
+
+<nav class="tabs hidden" role="tablist" id="tabs">
+  <button role="tab" data-tab="dienste" aria-selected="true">Dienste</button>
+  <button role="tab" data-tab="mitglieder" aria-selected="false">Mitglieder</button>
+  <button role="tab" data-tab="auswertung" aria-selected="false">Auswertung</button>
+</nav>
+
+<main>
+  <div id="statusNote" class="note hidden"></div>
+
+  <!-- LOGIN -->
+  <section id="view-login" class="hidden">
+    <div class="card login">
+      <h2>Anmelden</h2>
+      <p class="hint" style="margin:0 0 14px">Nur für Betreuer der Jugendfeuerwehr.</p>
+      <label class="f">E-Mail <input id="lEmail" type="email" autocomplete="username"></label>
+      <label class="f">Passwort <input id="lPass" type="password" autocomplete="current-password"></label>
+      <button class="btn" id="loginBtn" style="width:100%">Anmelden</button>
+    </div>
+  </section>
+
+  <!-- DIENSTE -->
+  <section id="view-dienste" class="hidden">
+    <div class="section-head">
+      <h2>Dienste</h2>
+      <button class="btn" id="newSvcBtn">Neuer Dienst</button>
+    </div>
+    <div id="svcList" class="svcgrid"></div>
+  </section>
+
+  <!-- DIENST BEARBEITEN -->
+  <section id="view-edit" class="hidden">
+    <div class="section-head">
+      <h2 id="editTitle">Neuer Dienst</h2>
+      <button class="btn ghost small" id="cancelEdit">Abbrechen</button>
+    </div>
+    <div class="card narrow">
+      <div class="seg" role="group" aria-label="Art des Dienstes">
+        <button type="button" id="kindReg" aria-pressed="true">Übungsdienst</button>
+        <button type="button" id="kindSp" class="sp" aria-pressed="false">Sonderdienst</button>
+      </div>
+      <label class="f">Thema
+        <input id="fTitle" placeholder="z. B. Knotenkunde, Schlauchpflege" autocomplete="off">
+      </label>
+      <label class="f" id="catWrap">Art des Sonderdienstes
+        <input id="fCat" list="cats" placeholder="z. B. Zeltlager" autocomplete="off">
+        <datalist id="cats">
+          <option value="Zeltlager"><option value="Wettbewerb"><option value="Leistungsspange"><option value="Jugendflamme">
+          <option value="Ausflug / Fahrt"><option value="Veranstaltung"><option value="Brandschutzerziehung"><option value="Sonstiges">
+        </datalist>
+      </label>
+      <div class="grid2">
+        <label class="f">Datum <input id="fDate" type="date"></label>
+        <label class="f">Dauer (Stunden) <input id="fHours" type="number" min="0" step="0.25" inputmode="decimal"></label>
+      </div>
+      <div class="grid2">
+        <label class="f">Beginn <input id="fStart" type="time"></label>
+        <label class="f">Ende <input id="fEnd" type="time"></label>
+      </div>
+      <p class="hint">Die Dauer wird aus Beginn und Ende berechnet. Bei mehrtägigen Sonderdiensten wie einem Zeltlager trägst du die Stunden direkt ein.</p>
+      <div class="row spread">
+        <button class="btn ghost small" id="deleteSvc">Dienst löschen</button>
+        <button class="btn" id="saveSvc">Speichern und zum Appell</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- APPELL -->
+  <section id="view-appell" class="hidden">
+    <div class="row spread" style="margin-bottom:10px">
+      <button class="btn ghost small" id="backToList">Zurück</button>
+      <button class="btn ghost small" id="editSvcBtn">Dienst bearbeiten</button>
+    </div>
+    <div class="appell-head">
+      <h2 id="apTitle"></h2>
+      <div class="meta" id="apMeta"></div>
+    </div>
+    <div class="tally">
+      <div><b class="c-x" id="tx">0</b><small>anwesend</small></div>
+      <div><b class="c-e" id="te">0</b><small>entschuldigt</small></div>
+      <div><b class="c-u" id="tu">0</b><small>unentschuldigt</small></div>
+    </div>
+    <button class="btn ghost small allx" id="allPresent">Alle offenen Jugendlichen als anwesend markieren</button>
+    <div id="apList" class="people"></div>
+  </section>
+
+  <!-- MITGLIEDER -->
+  <section id="view-mitglieder" class="hidden">
+    <div class="section-head"><h2>Mitglieder</h2></div>
+    <div class="card narrow">
+      <label class="f">Neues Mitglied
+        <input id="mName" placeholder="Vor- und Nachname" autocomplete="off">
+      </label>
+      <div class="grid2">
+        <label class="f">Funktion
+          <select id="mRole">
+            <option value="jugend">Jugendliche/r</option>
+            <option value="betreuer">Betreuer/in</option>
+            <option value="jugendwart">Jugendwart/in</option>
+          </select>
+        </label>
+        <label class="f">Eintritt (optional)
+          <input id="mSince" type="date">
+        </label>
+      </div>
+      <button class="btn" id="addMember">Mitglied hinzufügen</button>
+    </div>
+    <div class="card"><div id="memberList"></div></div>
+    <p class="hint">Die Funktion kannst du in der Liste jederzeit ändern. Das Eintrittsdatum zählt für die Quote erst ab diesem Tag. Ausgetretene Mitglieder setzt du auf „Ausgetreten“. Sie verschwinden aus dem Appell, ihre bisherigen Stunden bleiben in der Auswertung.</p>
+
+    <h3 style="font-size:20px;margin:22px 0 8px">Konto &amp; Sicherung</h3>
+    <div class="card narrow">
+      <p style="margin:0 0 12px">Angemeldet als <b id="whoami"></b></p>
+      <div class="row" style="margin-bottom:14px">
+        <button class="btn ghost small" id="backupBtn">Sicherung herunterladen</button>
+        <button class="btn ghost small" id="restoreBtn">Sicherung einspielen</button>
+        <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
+      </div>
+      <p class="hint">Lade etwa einmal im Monat eine Sicherung herunter und heb sie gut auf. Sie enthält Namen von Minderjährigen.</p>
+      <label class="f">Neues Passwort <input id="newPass" type="password" autocomplete="new-password" minlength="8"></label>
+      <div class="row">
+        <button class="btn ghost small" id="changePass">Passwort ändern</button>
+        <button class="btn ghost small" id="logoutBtn">Abmelden</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUSWERTUNG -->
+  <section id="view-auswertung" class="hidden">
+    <div class="section-head">
+      <h2 id="evTitle">Auswertung</h2>
+      <button class="btn small" id="exportXlsx">Als Excel herunterladen</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="kSvc">0</b><small>Übungsdienste</small></div>
+      <div class="kpi"><b id="kSp">0</b><small>Sonderdienste</small></div>
+      <div class="kpi"><b id="kHoursJ">0</b><small>Stunden Jugendliche</small></div>
+      <div class="kpi"><b id="kHoursB">0</b><small>Stunden Betreuer &amp; Jugendwarte</small></div>
+    </div>
+    <h3 style="font-size:20px;margin:4px 0 8px">Jugendliche</h3>
+    <p class="hint">Gezählt werden nur Dienste bis einschließlich heute. Stunden zählen nur bei „anwesend“. Die Quote bezieht sich auf die Übungsdienste. Ø <span id="kAvg">–</span> Jugendliche je Übungsdienst.</p>
+    <div class="tablewrap"><table id="evTable"></table></div>
+    <h3 style="font-size:20px;margin:18px 0 8px">Betreuer &amp; Jugendwarte</h3>
+    <div class="tablewrap"><table id="evTableB"></table></div>
+    <h3 style="font-size:20px;margin:18px 0 8px">Stunden nach Art</h3>
+    <div class="tablewrap"><table id="catTable"></table></div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+/* ===================== EINSTELLUNGEN =====================
+   Aus Supabase: Project Settings → API (bzw. "Data API" / "API Keys")
+   - Project URL
+   - Publishable key bzw. "anon public" key  (NICHT den secret / service_role key!)
+   ========================================================= */
+const SUPABASE_URL = "https://essugrnfdgpsxqobwidf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
+/* ========================================================= */
+
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const state = { members:[], services:[], year:new Date().getFullYear(), view:"dienste",
+                  currentId:null, editingId:null, kind:"regular", user:null };
+  const WEEKDAYS=["So","Mo","Di","Mi","Do","Fr","Sa"];
+  const nf1=new Intl.NumberFormat("de-DE",{maximumFractionDigits:2});
+  let sb=null;
+
+  function el(tag,attrs,...kids){
+    const n=document.createElement(tag);
+    if(attrs) for(const k in attrs){
+      if(k==="class") n.className=attrs[k];
+      else if(k==="text") n.textContent=attrs[k];
+      else if(k.startsWith("on")) n.addEventListener(k.slice(2),attrs[k]);
+      else n.setAttribute(k,attrs[k]);
+    }
+    for(const k of kids) if(k!=null) n.append(k);
+    return n;
+  }
+  function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add("hidden"),2600); }
+  function note(msg){ const n=$("statusNote"); if(msg){ n.textContent=msg; n.classList.remove("hidden"); } else n.classList.add("hidden"); }
+  function parseDate(s){ const [y,m,d]=String(s||"").split("-").map(Number); return y? new Date(y,m-1,d):null; }
+  function fmtDate(s){ const d=parseDate(s); return d? d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"}):""; }
+  function isoToday(){ const t=new Date(); return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); }
+  function hhmm(t){ return t? String(t).slice(0,5):""; }
+  function hoursFromTimes(a,b){
+    if(!a||!b) return null;
+    const [h1,m1]=a.split(":").map(Number),[h2,m2]=b.split(":").map(Number);
+    let mins=(h2*60+m2)-(h1*60+m1); if(mins<0) mins+=1440;
+    return Math.round(mins/15)/4;
+  }
+  const svcHours=s=>Number(s.hours)||0;
+  const yearOf=s=>Number(String(s.date||"").slice(0,4));
+  const byName=(a,b)=>a.name.localeCompare(b.name,"de");
+  const activeMembers=()=>state.members.filter(m=>m.active!==false).sort(byName);
+  const servicesOfYear=()=>state.services.filter(s=>yearOf(s)===state.year)
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.start_time||"").localeCompare(String(a.start_time||"")));
+  const ROLE_LABEL={jugend:"Jugendliche/r",betreuer:"Betreuer/in",jugendwart:"Jugendwart/in"};
+  const isStaff=m=>!!m&&(m.role==="betreuer"||m.role==="jugendwart");
+  const memberById=id=>state.members.find(m=>m.id===id);
+  function counts(s,staff){ const c={x:0,e:0,u:0}; for(const k in s.att){ const m=memberById(k); if(staff!==undefined && isStaff(m)!==staff) continue; const v=s.att[k]; if(c[v]!=null) c[v]++; } return c; }
+  function fail(error,what){ console.error(error); toast((what||"Speichern")+" fehlgeschlagen: "+(error&&error.message?error.message:"Verbindung prüfen")); }
+
+  /* ---------- Download ohne Server ---------- */
+  function downloadFile(name,text,type){
+    const blob=new Blob([text],{type}); const url=URL.createObjectURL(blob);
+    const a=el("a",{href:url,download:name}); document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+
+  /* ---------- Daten laden ---------- */
+  async function fetchAll(table){
+    const out=[]; const step=1000;
+    for(let from=0;;from+=step){
+      const {data,error}=await sb.from(table).select("*").range(from,from+step-1);
+      if(error) throw error;
+      out.push(...data); if(data.length<step) break;
+    }
+    return out;
+  }
+  async function loadAll(){
+    note("Daten werden geladen …");
+    try{
+      const [m,s,a]=await Promise.all([fetchAll("members"),fetchAll("services"),fetchAll("attendance")]);
+      const map={}; s.forEach(x=>{ x.att={}; map[x.id]=x; });
+      a.forEach(r=>{ if(map[r.service_id]) map[r.service_id].att[r.member_id]=r.status; });
+      state.members=m; state.services=s;
+      const {data:b}=await sb.from("betreuer").select("email");
+      if(!b||!b.length){ note("Dein Konto ist noch nicht als Betreuer freigeschaltet. Trag deine E-Mail-Adresse in Supabase in die Tabelle „betreuer“ ein."); }
+      else note(null);
+      render();
+    }catch(e){ console.error(e); note("Daten konnten nicht geladen werden: "+(e.message||"Verbindung prüfen")+". Falls das Supabase-Projekt pausiert ist, im Supabase-Dashboard auf „Resume project“ klicken."); }
+  }
+
+  /* ---------- Navigation ---------- */
+  function show(view){
+    state.view=view;
+    for(const v of ["login","dienste","edit","appell","mitglieder","auswertung"]) $("view-"+v).classList.toggle("hidden",v!==view);
+    const loggedIn=view!=="login";
+    $("tabs").classList.toggle("hidden",!loggedIn); $("yearSel").classList.toggle("hidden",!loggedIn); $("refreshBtn").classList.toggle("hidden",!loggedIn); $("logoutTop").classList.toggle("hidden",!loggedIn);
+    const tab=(view==="edit"||view==="appell")?"dienste":view;
+    document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
+    render(); window.scrollTo(0,0);
+  }
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+  $("refreshBtn").addEventListener("click",loadAll);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && state.user && state.view!=="edit") loadAll(); });
+
+  function fillYears(){
+    const ys=new Set([new Date().getFullYear(),state.year]);
+    state.services.forEach(s=>{ const y=yearOf(s); if(y) ys.add(y); });
+    const sel=$("yearSel"); sel.textContent="";
+    [...ys].sort((a,b)=>b-a).forEach(y=>sel.append(el("option",{value:String(y),text:String(y)})));
+    sel.value=String(state.year);
+  }
+  $("yearSel").addEventListener("change",e=>{ state.year=Number(e.target.value); render(); });
+
+  /* ---------- Ansichten ---------- */
+  function svcButton(s){
+    const d=parseDate(s.date), c=counts(s,false), cb=counts(s,true), sp=s.kind==="special";
+    const btn=el("button",{class:"svc"+(sp?" special":""),onclick:()=>{state.currentId=s.id; show("appell");}},
+      el("div",{class:"date"},el("b",{text:d?String(d.getDate()):"?"}),el("span",{text:d?WEEKDAYS[d.getDay()]+" "+d.toLocaleDateString("de-DE",{month:"short"}):""})),
+      el("div",{class:"body"},
+        el("div",{class:"title",text:s.title||"(ohne Thema)"}),
+        el("div",{class:"meta"},el("span",{class:"tag "+(sp?"sp":"reg"),text:sp?(s.category||"Sonderdienst"):"Übungsdienst"}),nf1.format(svcHours(s))+" Std."),
+        el("div",{class:"counts"},el("span",{class:"c-x",text:c.x+" Jugendl."}),el("span",{class:"c-e",text:c.e+" entsch."}),el("span",{class:"c-u",text:c.u+" unentsch."}),el("span",{text:cb.x+" Betreuer"}))));
+    btn.setAttribute("aria-label",(s.title||"Dienst")+" am "+fmtDate(s.date));
+    return btn;
+  }
+  function renderList(){
+    const box=$("svcList"); box.textContent="";
+    const list=servicesOfYear(), today=isoToday();
+    if(!list.length){ box.append(el("div",{class:"empty",text: state.members.length? "Für "+state.year+" ist noch kein Dienst eingetragen. Leg mit „Neuer Dienst“ den ersten an." : "Leg zuerst unter „Mitglieder“ deine Jugendlichen an, dann kannst du Dienste erfassen."})); return; }
+    const upcoming=list.filter(s=>String(s.date)>=today).reverse();   // aufsteigend
+    const past=list.filter(s=>String(s.date)<today);                  // absteigend
+    if(upcoming.length){
+      box.append(el("div",{class:"group-title",text:"Heute & kommende Dienste"}));
+      const shown=state.showAllUpcoming? upcoming : upcoming.slice(0,3);
+      shown.forEach(s=>box.append(svcButton(s)));
+      if(upcoming.length>3) box.append(el("button",{class:"btn ghost small",style:"grid-column:1/-1;justify-self:start",
+        text: state.showAllUpcoming? "Weniger anzeigen" : "Alle "+upcoming.length+" kommenden Dienste anzeigen",
+        onclick:()=>{ state.showAllUpcoming=!state.showAllUpcoming; renderList(); }}));
+    }
+    box.append(el("div",{class:"group-title",text:"Vergangene Dienste"}));
+    if(!past.length) box.append(el("div",{class:"hint",style:"grid-column:1/-1",text:"In "+state.year+" hat noch kein Dienst stattgefunden."}));
+    past.forEach(s=>box.append(svcButton(s)));
+  }
+
+  function renderAppell(){
+    const s=state.services.find(x=>x.id===state.currentId);
+    if(!s){ show("dienste"); return; }
+    $("apTitle").textContent=s.title||"(ohne Thema)";
+    const d=parseDate(s.date);
+    $("apMeta").textContent=(d?WEEKDAYS[d.getDay()]+", "+fmtDate(s.date):"")+" · "+(s.kind==="special"?(s.category||"Sonderdienst"):"Übungsdienst")+" · "+nf1.format(svcHours(s))+" Std."+(s.start_time&&s.end_time?" ("+hhmm(s.start_time)+"–"+hhmm(s.end_time)+")":"");
+    const c=counts(s,false), cb=counts(s,true); $("tx").textContent=c.x; $("te").textContent=c.e; $("tu").textContent=c.u;
+    $("apMeta").textContent+=" · Betreuer anwesend: "+cb.x;
+    const box=$("apList"); box.textContent="";
+    const ids=new Set(activeMembers().map(m=>m.id)); Object.keys(s.att).forEach(id=>ids.add(id));
+    const people=state.members.filter(m=>ids.has(m.id)).sort(byName);
+    if(!people.length){ box.append(el("div",{class:"empty",text:"Noch keine Mitglieder angelegt. Wechsle zu „Mitglieder“."})); return; }
+    const groups=[["Jugendliche",people.filter(m=>!isStaff(m))],["Betreuer & Jugendwarte",people.filter(isStaff)]];
+    for(const [title,list] of groups){
+      if(!list.length) continue;
+      box.append(el("div",{class:"group-title",text:title}));
+      for(const m of list){
+        const v=s.att[m.id]||"";
+        const marks=el("div",{class:"marks"});
+        [["x","Anwesend","✓"],["e","Entschuldigt","E"],["u","Unentschuldigt","U"]].forEach(([k,lab,sym])=>{
+          marks.append(el("button",{"data-v":k,"aria-pressed":String(v===k),"aria-label":m.name+": "+lab,title:lab,text:sym,onclick:()=>setMark(s,m.id,v===k?null:k)}));
+        });
+        const nm=el("div",{class:"name",text:m.name});
+        if(isStaff(m)) nm.append(el("span",{class:"rtag",text:m.role==="jugendwart"?"Jugendwart":"Betreuer"}));
+        box.append(el("div",{class:"person"},nm,marks));
+      }
+    }
+  }
+
+  function roleSelect(m){
+    const sel=el("select",{class:"rolesel","aria-label":"Funktion von "+m.name});
+    for(const k in ROLE_LABEL) sel.append(el("option",{value:k,text:ROLE_LABEL[k]}));
+    sel.value=m.role||"jugend";
+    sel.addEventListener("change",async()=>{
+      const {data,error}=await sb.from("members").update({role:sel.value}).eq("id",m.id).select().single();
+      if(error){ sel.value=m.role||"jugend"; fail(error); return; }
+      state.members=state.members.map(x=>x.id===m.id?data:x); toast(m.name+": "+ROLE_LABEL[sel.value]);
+    });
+    return sel;
+  }
+  function renderMembers(){
+    const box=$("memberList"); box.textContent="";
+    const all=[...state.members].sort((a,b)=>(b.active!==false)-(a.active!==false)||byName(a,b));
+    if(!all.length) box.append(el("div",{class:"hint",text:"Noch keine Mitglieder. Trag oben den ersten Namen ein."}));
+    for(const m of all){
+      const inactive=m.active===false;
+      box.append(el("div",{class:"member"+(inactive?" inactive":"")},
+        el("div",{class:"name",text:m.name+(m.since?"  (seit "+fmtDate(m.since)+")":"")}),
+        roleSelect(m),
+        el("button",{class:"btn ghost small",text:"Bearbeiten",onclick:()=>editMember(m)}),
+        el("button",{class:"btn ghost small",text:inactive?"Wieder aktiv":"Ausgetreten",onclick:()=>toggleMember(m)})));
+    }
+    $("whoami").textContent=state.user?.email||"";
+  }
+
+  function computeYear(){
+    const today=isoToday();
+    const svcs=state.services.filter(s=>yearOf(s)===state.year && String(s.date)<=today).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const regs=svcs.filter(s=>s.kind!=="special"), sps=svcs.filter(s=>s.kind==="special");
+    const relevant=new Set(); svcs.forEach(s=>Object.keys(s.att).forEach(id=>relevant.add(id)));
+    const per={};
+    state.members.forEach(m=>{ if(m.active!==false||relevant.has(m.id)) per[m.id]={m,xR:0,eR:0,uR:0,xS:0,hR:0,hS:0,possible:0}; });
+    for(const s of svcs){
+      const sp=s.kind==="special", h=svcHours(s);
+      for(const id in per){
+        const p=per[id], v=s.att[id];
+        if(!sp){
+          if(!p.m.since||String(s.date)>=p.m.since) p.possible++;
+          if(v==="x"){p.xR++; p.hR+=h;} else if(v==="e") p.eR++; else if(v==="u") p.uR++;
+        } else if(v==="x"){ p.xS++; p.hS+=h; }
+      }
+    }
+    const all=Object.values(per).sort((a,b)=>(b.hR+b.hS)-(a.hR+a.hS)||byName(a.m,b.m));
+    const youth=all.filter(p=>!isStaff(p.m)), staff=all.filter(p=>isStaff(p.m));
+    const cats={};
+    for(const s of svcs){
+      const key=s.kind==="special"?(s.category||"Sonderdienst (ohne Art)"):"Übungsdienste";
+      const c=cats[key]||(cats[key]={n:0,dur:0,pj:0,pb:0}); const h=svcHours(s);
+      c.n++; c.dur+=h; c.pj+=counts(s,false).x*h; c.pb+=counts(s,true).x*h;
+    }
+    const avg=regs.length? regs.reduce((a,s)=>a+counts(s,false).x,0)/regs.length:null;
+    const sumH=list=>list.reduce((a,p)=>a+p.hR+p.hS,0);
+    return {svcs,regs,sps,youth,staff,cats,avg,hJ:sumH(youth),hB:sumH(staff)};
+  }
+  const quote=p=>p.possible? p.xR/p.possible:null;
+  const catKeys=cats=>Object.keys(cats).sort((a,b)=>a==="Übungsdienste"?-1:b==="Übungsdienste"?1:a.localeCompare(b,"de"));
+
+  function personTable(t,list,staff){
+    t.textContent="";
+    const head=staff? ["Name","Funktion","Übungs­dienste","Entsch.","Sonder­dienste","Std. Übung","Std. Sonder","Std. gesamt"]
+                    : ["Name","Übungs­dienste","Entsch.","Unentsch.","Quote","Sonder­dienste","Std. Übung","Std. Sonder","Std. gesamt"];
+    t.append(el("thead",null,el("tr",null,...head.map(h=>el("th",{text:h})))));
+    const tb=el("tbody"); const sum={xR:0,eR:0,uR:0,xS:0,hR:0,hS:0};
+    if(!list.length) tb.append(el("tr",null,el("td",{colspan:String(head.length),text: staff? "Keine Betreuer oder Jugendwarte mit Funktion angelegt." : "Noch keine Daten für "+state.year+"."})));
+    for(const p of list){
+      for(const k in sum) sum[k]+=p[k];
+      const name=el("td",{text:p.m.name+(p.m.active===false?" (ausgetreten)":"")});
+      const tail=[el("td",{text:String(p.xS)}),el("td",{text:nf1.format(p.hR)}),el("td",{text:nf1.format(p.hS)}),el("td",{text:nf1.format(p.hR+p.hS)})];
+      if(staff) tb.append(el("tr",null,name,el("td",{text:ROLE_LABEL[p.m.role]||""}),el("td",{text:String(p.xR)}),el("td",{text:String(p.eR)}),...tail));
+      else { const q=quote(p); tb.append(el("tr",null,name,el("td",{text:String(p.xR)}),el("td",{text:String(p.eR)}),el("td",{text:String(p.uR)}),
+               el("td",{class:q!=null&&q<0.5?"low":"",text:q==null?"–":Math.round(q*100)+" %"}),...tail)); }
+    }
+    t.append(tb);
+    if(list.length){
+      const tail=[el("td",{text:String(sum.xS)}),el("td",{text:nf1.format(sum.hR)}),el("td",{text:nf1.format(sum.hS)}),el("td",{text:nf1.format(sum.hR+sum.hS)})];
+      t.append(el("tfoot",null, staff? el("tr",null,el("td",{text:"Summe"}),el("td",{text:""}),el("td",{text:String(sum.xR)}),el("td",{text:String(sum.eR)}),...tail)
+                                     : el("tr",null,el("td",{text:"Summe"}),el("td",{text:String(sum.xR)}),el("td",{text:String(sum.eR)}),el("td",{text:String(sum.uR)}),el("td",{text:""}),...tail)));
+    }
+  }
+
+  function renderEval(){
+    const r=computeYear();
+    $("evTitle").textContent="Auswertung "+state.year;
+    $("kSvc").textContent=r.regs.length; $("kSp").textContent=r.sps.length;
+    $("kHoursJ").textContent=nf1.format(r.hJ); $("kHoursB").textContent=nf1.format(r.hB);
+    $("kAvg").textContent=r.avg==null?"–":nf1.format(Math.round(r.avg*10)/10);
+    personTable($("evTable"),r.youth,false);
+    personTable($("evTableB"),r.staff,true);
+    const ct=$("catTable"); ct.textContent="";
+    ct.append(el("thead",null,el("tr",null,...["Art","Anzahl","Dauer (Std.)","Std. Jugendliche","Std. Betreuer"].map(h=>el("th",{text:h})))));
+    const cb=el("tbody"); const keys=catKeys(r.cats);
+    if(!keys.length) cb.append(el("tr",null,el("td",{colspan:"5",text:"Noch keine Dienste."})));
+    keys.forEach(k=>{ const c=r.cats[k]; cb.append(el("tr",null,el("td",{text:k}),el("td",{text:String(c.n)}),el("td",{text:nf1.format(c.dur)}),el("td",{text:nf1.format(c.pj)}),el("td",{text:nf1.format(c.pb)}))); });
+    ct.append(cb);
+  }
+
+  function render(){
+    if(state.view==="login") return;
+    fillYears();
+    if(state.view==="dienste") renderList();
+    else if(state.view==="appell") renderAppell();
+    else if(state.view==="mitglieder") renderMembers();
+    else if(state.view==="auswertung") renderEval();
+  }
+
+  /* ---------- Dienst anlegen / bearbeiten ---------- */
+  function setKind(k){
+    state.kind=k;
+    $("kindReg").setAttribute("aria-pressed",String(k==="regular"));
+    $("kindSp").setAttribute("aria-pressed",String(k==="special"));
+    $("catWrap").classList.toggle("hidden",k!=="special");
+  }
+  $("kindReg").addEventListener("click",()=>setKind("regular"));
+  $("kindSp").addEventListener("click",()=>setKind("special"));
+  function syncHours(){ const h=hoursFromTimes($("fStart").value,$("fEnd").value); if(h!=null) $("fHours").value=String(h); }
+  $("fStart").addEventListener("change",syncHours); $("fEnd").addEventListener("change",syncHours);
+
+  function openEditor(id){
+    state.editingId=id||null;
+    const s=id? state.services.find(x=>x.id===id):null;
+    $("editTitle").textContent=s?"Dienst bearbeiten":"Neuer Dienst";
+    $("fTitle").value=s?.title||""; $("fCat").value=s?.category||"";
+    $("fDate").value=s?.date||isoToday();
+    $("fStart").value=s? hhmm(s.start_time):"18:00"; $("fEnd").value=s? hhmm(s.end_time):"20:00";
+    $("fHours").value=s? String(svcHours(s)):"2";
+    setKind(s?.kind==="special"?"special":"regular");
+    $("deleteSvc").classList.toggle("hidden",!s);
+    $("saveSvc").textContent=s?"Änderungen speichern":"Speichern und zum Appell";
+    show("edit"); $("fTitle").focus();
+  }
+  $("newSvcBtn").addEventListener("click",()=>openEditor(null));
+  $("cancelEdit").addEventListener("click",()=>show(state.editingId?"appell":"dienste"));
+  $("editSvcBtn").addEventListener("click",()=>openEditor(state.currentId));
+
+  $("saveSvc").addEventListener("click",async()=>{
+    const date=$("fDate").value; if(!date){ toast("Bitte ein Datum wählen."); return; }
+    const hours=parseFloat(String($("fHours").value).replace(",","."));
+    if(!(hours>=0)){ toast("Bitte die Dauer in Stunden eintragen."); return; }
+    const body={date,title:$("fTitle").value.trim(),kind:state.kind,category:state.kind==="special"?$("fCat").value.trim():"",
+                start_time:$("fStart").value||null,end_time:$("fEnd").value||null,hours};
+    $("saveSvc").disabled=true;
+    try{
+      let row;
+      if(state.editingId){
+        const {data,error}=await sb.from("services").update(body).eq("id",state.editingId).select().single(); if(error) throw error; row=data;
+        const old=state.services.find(x=>x.id===row.id); row.att=old?old.att:{};
+        state.services=state.services.map(x=>x.id===row.id?row:x);
+      }else{
+        const {data,error}=await sb.from("services").insert(body).select().single(); if(error) throw error; row=data; row.att={};
+        state.services.push(row);
+      }
+      state.year=yearOf(row); state.currentId=row.id;
+      toast(state.editingId?"Dienst gespeichert.":"Dienst angelegt."); show("appell");
+    }catch(e){ fail(e); }
+    finally{ $("saveSvc").disabled=false; }
+  });
+
+  $("deleteSvc").addEventListener("click",async()=>{
+    const s=state.services.find(x=>x.id===state.editingId); if(!s) return;
+    if(!confirm("Dienst „"+(s.title||fmtDate(s.date))+"“ mit allen Einträgen löschen?")) return;
+    const {error}=await sb.from("services").delete().eq("id",s.id);
+    if(error){ fail(error,"Löschen"); return; }
+    state.services=state.services.filter(x=>x.id!==s.id); toast("Dienst gelöscht."); show("dienste");
+  });
+
+  /* ---------- Appell ---------- */
+  $("backToList").addEventListener("click",()=>show("dienste"));
+  const chains={};
+  function setMark(s,memberId,v){
+    const prev=s.att[memberId];
+    if(v) s.att[memberId]=v; else delete s.att[memberId];
+    renderAppell();
+    const key=s.id+"|"+memberId;
+    chains[key]=(chains[key]||Promise.resolve()).then(async()=>{
+      const res= v? await sb.from("attendance").upsert({service_id:s.id,member_id:memberId,status:v})
+                  : await sb.from("attendance").delete().eq("service_id",s.id).eq("member_id",memberId);
+      if(res.error){ if(prev) s.att[memberId]=prev; else delete s.att[memberId]; renderAppell(); fail(res.error); }
+    });
+  }
+  $("allPresent").addEventListener("click",async()=>{
+    const s=state.services.find(x=>x.id===state.currentId); if(!s) return;
+    const rows=activeMembers().filter(m=>!isStaff(m)&&!s.att[m.id]).map(m=>({service_id:s.id,member_id:m.id,status:"x"}));
+    if(!rows.length){ toast("Alle Jugendlichen sind bereits eingetragen."); return; }
+    rows.forEach(r=>s.att[r.member_id]="x"); renderAppell();
+    const {error}=await sb.from("attendance").upsert(rows);
+    if(error){ rows.forEach(r=>delete s.att[r.member_id]); renderAppell(); fail(error); }
+    else toast(rows.length+" als anwesend markiert.");
+  });
+
+  /* ---------- Mitglieder ---------- */
+  $("addMember").addEventListener("click",async()=>{
+    const name=$("mName").value.trim(); if(!name){ toast("Bitte einen Namen eintragen."); return; }
+    if(state.members.some(m=>m.name.toLowerCase()===name.toLowerCase())){ toast("Dieser Name ist schon angelegt."); return; }
+    const {data,error}=await sb.from("members").insert({name,active:true,role:$("mRole").value,since:$("mSince").value||null}).select().single();
+    if(error){ fail(error); return; }
+    state.members.push(data); $("mName").value=""; $("mSince").value=""; toast(name+" hinzugefügt."); renderMembers(); $("mName").focus();
+  });
+  $("mName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("addMember").click(); });
+  async function editMember(m){
+    const n=prompt("Name", m.name); if(n===null) return;
+    const since=prompt("Eintrittsdatum (TT.MM.JJJJ, leer lassen für keins)", m.since? fmtDate(m.since):""); if(since===null) return;
+    let sinceIso=null;
+    if(since.trim()){ const p=since.trim().split("."); if(p.length!==3){ toast("Datum bitte als TT.MM.JJJJ."); return; } sinceIso=p[2].padStart(4,"20")+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0"); }
+    const {data,error}=await sb.from("members").update({name:n.trim()||m.name,since:sinceIso}).eq("id",m.id).select().single();
+    if(error){ fail(error); return; }
+    state.members=state.members.map(x=>x.id===m.id?data:x); render();
+  }
+  async function toggleMember(m){
+    const {data,error}=await sb.from("members").update({active:m.active===false}).eq("id",m.id).select().single();
+    if(error){ fail(error); return; }
+    state.members=state.members.map(x=>x.id===m.id?data:x); render();
+  }
+
+  /* ---------- Export & Sicherung ---------- */
+  $("exportXlsx").addEventListener("click",async()=>{
+    if(!window.ExcelJS){ toast("Die Excel-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung."); return; }
+    const r=computeYear(); const Y=state.year;
+    const wb=new ExcelJS.Workbook(); wb.creator="JF Mengeringhausen"; wb.created=new Date();
+    const RED="FFB3261E", HEAD="FFF8D7D7", GREY="FFD9D9D9";
+    const thin={style:"thin",color:{argb:"FFBFBFBF"}};
+    function sheet(name,title,headers,widths){
+      const ws=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:3}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+      ws.getCell("A1").value=title; ws.getCell("A1").font={name:"Arial",size:14,bold:true,color:{argb:RED}};
+      ws.getCell("A2").value="Stand: "+new Date().toLocaleDateString("de-DE"); ws.getCell("A2").font={name:"Arial",size:9,italic:true,color:{argb:"FF595959"}};
+      const hr=ws.getRow(3); hr.values=headers;
+      hr.eachCell(c=>{ c.font={name:"Arial",bold:true}; c.fill={type:"pattern",pattern:"solid",fgColor:{argb:HEAD}}; c.alignment={vertical:"middle",wrapText:true,horizontal:"center"}; c.border={bottom:{style:"medium",color:{argb:"FF595959"}}}; });
+      hr.getCell(1).alignment={vertical:"middle",horizontal:"left"}; hr.height=30;
+      widths.forEach((w,i)=>ws.getColumn(i+1).width=w);
+      ws.pageSetup.printTitlesRow="3:3";
+      return ws;
+    }
+    function body(ws,rows,fmts){
+      rows.forEach(v=>{ const row=ws.addRow(v); row.eachCell({includeEmpty:true},(c,i)=>{ c.font={name:"Arial"}; c.border={top:thin,bottom:thin,left:thin,right:thin}; if(fmts[i-1]) c.numFmt=fmts[i-1]; if(i>1) c.alignment={horizontal:"center"}; }); });
+    }
+    function totals(ws,first,last,cols,label){
+      const row=ws.addRow([label]); row.font={name:"Arial",bold:true};
+      cols.forEach(([col,fmt])=>{ const c=row.getCell(col); const L=ws.getColumn(col).letter; c.value={formula:`SUM(${L}${first}:${L}${last})`}; c.numFmt=fmt; c.alignment={horizontal:"center"}; });
+      row.eachCell({includeEmpty:true},c=>{ c.border={top:{style:"medium",color:{argb:"FF595959"}}}; c.fill={type:"pattern",pattern:"solid",fgColor:{argb:GREY}}; });
+    }
+    const H="#,##0.00", I="0";
+    // Jugendliche
+    let ws=sheet("Jugendliche","Jugendliche – Anwesenheit und Stunden "+Y,["Name","Übungsdienste anwesend","Entschuldigt","Unentschuldigt","Quote","Sonderdienste anwesend","Stunden Übung","Stunden Sonderdienst","Stunden gesamt"],[30,14,13,14,10,14,13,15,13]);
+    body(ws,r.youth.map(p=>[p.m.name+(p.m.active===false?" (ausgetreten)":""),p.xR,p.eR,p.uR,quote(p),p.xS,p.hR,p.hS,p.hR+p.hS]),[null,I,I,I,"0%",I,H,H,H]);
+    if(r.youth.length){ totals(ws,4,3+r.youth.length,[[2,I],[3,I],[4,I],[6,I],[7,H],[8,H],[9,H]],"Summe");
+      ws.addConditionalFormatting({ref:`E4:E${3+r.youth.length}`,rules:[{type:"cellIs",operator:"lessThan",formulae:[0.5],style:{font:{color:{argb:"FFC00000"},bold:true}}}]}); }
+    ws.autoFilter={from:"A3",to:"I3"};
+    // Betreuer
+    ws=sheet("Betreuer & Jugendwarte","Betreuer & Jugendwarte – Stunden "+Y,["Name","Funktion","Übungsdienste anwesend","Entschuldigt","Sonderdienste anwesend","Stunden Übung","Stunden Sonderdienst","Stunden gesamt"],[30,16,14,13,14,13,15,13]);
+    body(ws,r.staff.map(p=>[p.m.name+(p.m.active===false?" (ausgetreten)":""),ROLE_LABEL[p.m.role]||"",p.xR,p.eR,p.xS,p.hR,p.hS,p.hR+p.hS]),[null,null,I,I,I,H,H,H]);
+    if(r.staff.length) totals(ws,4,3+r.staff.length,[[3,I],[4,I],[5,I],[6,H],[7,H],[8,H]],"Summe");
+    ws.autoFilter={from:"A3",to:"H3"};
+    // Dienste
+    ws=sheet("Dienste","Dienste "+Y,["Datum","Thema","Art","Beginn","Ende","Stunden","Jugendliche anwesend","Entschuldigt","Unentschuldigt","Betreuer anwesend"],[12,32,22,9,9,10,14,13,14,13]);
+    body(ws,r.svcs.map(s=>{ const c=counts(s,false), b=counts(s,true); const d=parseDate(s.date);
+      return [d? new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())):"",s.title||"",s.kind==="special"?(s.category||"Sonderdienst"):"Übungsdienst",hhmm(s.start_time),hhmm(s.end_time),svcHours(s),c.x,c.e,c.u,b.x]; }),
+      ["dd.mm.yyyy",null,null,null,null,H,I,I,I,I]);
+    if(r.svcs.length) totals(ws,4,3+r.svcs.length,[[6,H],[7,I],[8,I],[9,I],[10,I]],"Summe");
+    ws.autoFilter={from:"A3",to:"J3"};
+    // Nach Art
+    ws=sheet("Nach Art","Stunden nach Art "+Y,["Art","Anzahl","Dauer (Std.)","Teilnehmerstunden Jugendliche","Teilnehmerstunden Betreuer"],[28,10,13,18,18]);
+    const keys=catKeys(r.cats);
+    body(ws,keys.map(k=>{ const c=r.cats[k]; return [k,c.n,c.dur,c.pj,c.pb]; }),[null,I,H,H,H]);
+    if(keys.length) totals(ws,4,3+keys.length,[[2,I],[3,H],[4,H],[5,H]],"Summe");
+
+    const buf=await wb.xlsx.writeBuffer();
+    downloadFile("JF_Mengeringhausen_Auswertung_"+Y+".xlsx",buf,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  });
+
+  $("backupBtn").addEventListener("click",()=>{
+    const attendance=[]; state.services.forEach(s=>{ for(const mid in s.att) attendance.push({service_id:s.id,member_id:mid,status:s.att[mid]}); });
+    const services=state.services.map(({att,...rest})=>rest);
+    const data={app:"jf-anwesenheit",version:1,exported:new Date().toISOString(),members:state.members,services,attendance};
+    downloadFile("JF_Anwesenheit_Sicherung_"+isoToday()+".json",JSON.stringify(data,null,1),"application/json");
+  });
+  $("restoreBtn").addEventListener("click",()=>$("restoreFile").click());
+  $("restoreFile").addEventListener("change",async e=>{
+    const file=e.target.files[0]; e.target.value=""; if(!file) return;
+    let d; try{ d=JSON.parse(await file.text()); }catch(_){ toast("Die Datei ist keine gültige Sicherung."); return; }
+    if(d.app!=="jf-anwesenheit"||!Array.isArray(d.members)){ toast("Die Datei ist keine Sicherung dieser App."); return; }
+    if(!confirm("Sicherung vom "+new Date(d.exported).toLocaleString("de-DE")+" einspielen? Einträge aus der Sicherung überschreiben gleiche Einträge in der Datenbank. Neuere Einträge bleiben erhalten.")) return;
+    note("Sicherung wird eingespielt …");
+    try{
+      const chunk=async(table,rows,conflict)=>{ for(let i=0;i<rows.length;i+=500){ const {error}=await sb.from(table).upsert(rows.slice(i,i+500),{onConflict:conflict}); if(error) throw error; } };
+      await chunk("members",d.members,"id");
+      await chunk("services",d.services,"id");
+      await chunk("attendance",d.attendance||[],"service_id,member_id");
+      toast("Sicherung eingespielt."); await loadAll();
+    }catch(err){ note(null); fail(err,"Einspielen"); }
+  });
+
+  /* ---------- Konto ---------- */
+  $("changePass").addEventListener("click",async()=>{
+    const p=$("newPass").value; if(p.length<8){ toast("Das Passwort braucht mindestens 8 Zeichen."); return; }
+    const {error}=await sb.auth.updateUser({password:p});
+    if(error) fail(error,"Ändern"); else { $("newPass").value=""; toast("Passwort geändert."); }
+  });
+  async function logout(){ if(!confirm("Wirklich abmelden?")) return; await sb.auth.signOut(); }
+  $("logoutBtn").addEventListener("click",logout);
+  $("logoutTop").addEventListener("click",logout);
+
+  $("loginBtn").addEventListener("click",async()=>{
+    const email=$("lEmail").value.trim(), password=$("lPass").value;
+    if(!email||!password){ toast("Bitte E-Mail und Passwort eingeben."); return; }
+    $("loginBtn").disabled=true;
+    const {error}=await sb.auth.signInWithPassword({email,password});
+    $("loginBtn").disabled=false;
+    if(error) toast(error.message==="Invalid login credentials"?"E-Mail oder Passwort ist falsch.":"Anmeldung fehlgeschlagen: "+error.message);
+  });
+  $("lPass").addEventListener("keydown",e=>{ if(e.key==="Enter") $("loginBtn").click(); });
+
+  /* ---------- Start ---------- */
+  function start(){
+    if(SUPABASE_KEY.includes("DEIN_")){
+      note("Die App ist noch nicht eingerichtet: Trag in der Datei index.html oben im Skript die Project URL und den Publishable Key aus Supabase ein."); return;
+    }
+    if(!window.supabase){ note("Die Supabase-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung."); return; }
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    sb.auth.onAuthStateChange((event,session)=>{
+      const wasIn=!!state.user; state.user=session?.user||null;
+      if(state.user && !wasIn){ show("dienste"); setTimeout(loadAll,0); }
+      else if(!state.user){ state.members=[]; state.services=[]; note(null); show("login"); }
+    });
+  }
+  start();
+})();
+</script>
+</body>
+</html>
