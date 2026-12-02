@@ -188,8 +188,17 @@ th{font-size:13px; color:var(--muted); font-weight:600}
 tbody tr:last-child td{border-bottom:0}
 tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
 .low{color:var(--bad); font-weight:600}
+.hon-set{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding:12px 16px; font-size:15px}
+.hon-set input[type=number]{width:64px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); text-align:center; margin:0 4px}
+.hon-set .chk{display:flex; align-items:center; gap:8px}
+.hon-set .chk input{width:18px; height:18px; accent-color:var(--red)}
 .honors{display:grid; gap:10px}
-@media (min-width:700px){ .honors{grid-template-columns:1fr 1fr} }
+@media (min-width:700px){ .honors{grid-template-columns:repeat(3,1fr)} }
+.place{display:flex; flex-direction:column; gap:4px}
+.place .rank{font-family:"Barlow Condensed",Arial,sans-serif; font-weight:700; font-size:40px; line-height:1}
+.place.p1 .rank{color:#C9A227} .place.p2 .rank{color:#8E99A6} .place.p3 .rank{color:#B0703A}
+.place .who{font-weight:600; font-size:17px}
+.place .det{font-size:14px; color:var(--muted)}
 .honors ul{margin:6px 0 0; padding-left:20px}
 .honors li{margin:2px 0}
 .honors .card{margin:0}
@@ -421,6 +430,9 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
     <div class="tablewrap"><table id="evTable"></table></div>
 
     <h3 class="sub-h">Ehrungen</h3>
+    <div class="card hon-set">
+      <label class="chk"><input id="honExc" type="checkbox"> Entschuldigtes Fehlen nicht mitzählen</label>
+    </div>
     <div class="honors" id="honors"></div>
 
     <div class="section-head" style="margin-top:22px">
@@ -974,9 +986,18 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   }
   const quote=p=>p.possible? Math.min(1,p.xR/p.possible):null;
   const catKeys=cats=>Object.keys(cats).sort((a,b)=>a==="Übungsdienste"?-1:b==="Übungsdienste"?1:a.localeCompare(b,"de"));
+  function honSettings(){ const c=lsGet("jf_honors",{}); return {exc:c.exc!==false}; }
+  // Ehrungs-Quote: optional ohne entschuldigte Dienste
+  function honQuote(p,set){ const base=p.possible-(set.exc?p.eR:0); return base>0? Math.min(1,p.xR/base):null; }
+  // Rangliste: Quote, bei Gleichstand mehr besuchte Dienste (inkl. Sonderdienste); gleiche Werte = gleicher Platz
   function honorsOf(r){
-    const withQ=r.youth.filter(p=>p.possible>0 && p.m.active!==false);
-    return { full:withQ.filter(p=>quote(p)>=1), high:withQ.filter(p=>quote(p)>=0.9 && quote(p)<1).sort((a,b)=>quote(b)-quote(a)||byName(a.m,b.m)) };
+    const set=honSettings();
+    const list=r.youth.filter(p=>p.m.active!==false)
+      .map(p=>({p,q:honQuote(p,set),base:p.possible-(set.exc?p.eR:0),n:p.xR+p.xS}))
+      .filter(o=>o.q!=null && o.p.xR>0)
+      .sort((a,b)=>b.q-a.q||b.n-a.n||byName(a.p.m,b.p.m));
+    list.forEach((o,i)=>{ const prev=list[i-1]; o.rank= prev && Math.abs(prev.q-o.q)<1e-9 && prev.n===o.n ? prev.rank : i+1; });
+    return {set,list,top:list.filter(o=>o.rank<=3)};
   }
 
   function personTable(t,list,staff,r){
@@ -1040,13 +1061,20 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   }
   function renderHonors(r){
     const box=$("honors"); box.textContent="";
-    const {full,high}=honorsOf(r);
-    const card=(title,list,emptyText)=>el("div",{class:"card"},el("h4",{text:title}),
-      list.length? el("ul",null,...list.map(p=>el("li",{text:p.m.name+" – "+p.xR+" von "+p.possible+" Übungsdiensten ("+Math.round(quote(p)*100)+" %)"})))
-                 : el("div",{class:"hint",style:"margin:6px 0 0",text:emptyText}));
-    box.append(card("100 % Anwesenheit",full,"Bisher niemand."), card("90 % und mehr",high,"Bisher niemand."));
+    const {set,top}=honorsOf(r);
+    $("honExc").checked=set.exc;
+    if(!top.length){ box.append(el("div",{class:"card",style:"grid-column:1/-1"},el("div",{class:"hint",style:"margin:0",text:"Noch keine Anwesenheiten für "+state.year+" erfasst."}))); }
+    for(const rank of [1,2,3]){
+      const at=top.filter(o=>o.rank===rank); if(!at.length) continue;
+      const o=at[0];
+      box.append(el("div",{class:"card place p"+rank},
+        el("div",{class:"rank",text:rank+"."}),
+        el("div",{class:"who",text:at.map(x=>x.p.m.name).join(", ")}),
+        el("div",{class:"det",text:Math.round(o.q*100)+" % · "+o.p.xR+" von "+o.base+" Übungsdiensten"+(o.p.xS? " · "+o.p.xS+(o.p.xS===1?" Sonderdienst":" Sonderdienste"):"")+(at.length>1?" · gleichauf":"")})));
+    }
     if(r.regs.length<5) box.append(el("p",{class:"hint",style:"grid-column:1/-1;margin:0",text:"Hinweis: Bisher erst "+r.regs.length+" Übungsdienste in "+state.year+". Für die Jahreshauptversammlung oben das abgeschlossene Vorjahr wählen."}));
   }
+  $("honExc").addEventListener("change",()=>{ lsSet("jf_honors",{exc:$("honExc").checked}); renderEval(); });
 
   function renderEval(){
     const r=computeYear();
@@ -1114,9 +1142,10 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     ws.autoFilter={from:"A3",to:"I3"};
     // Ehrungen
     const hon=honorsOf(r);
-    ws=sheet("Ehrungen","Ehrungen Anwesenheit "+Y+" (Übungsdienste)",["Name","Stufe","Anwesend","Mögliche Dienste","Quote"],[30,16,12,16,10]);
-    body(ws,hon.full.map(p=>[nm(p),"100 %",p.xR,p.possible,quote(p)]).concat(hon.high.map(p=>[nm(p),"90 % und mehr",p.xR,p.possible,quote(p)])),[null,null,I,I,"0%"],[2]);
-    if(!hon.full.length&&!hon.high.length) ws.addRow(["Bisher niemand mit 90 % oder mehr."]);
+    ws=sheet("Ehrungen","Rangliste Anwesenheit "+Y+" (Übungsdienste"+(hon.set.exc?", entschuldigtes Fehlen nicht gezählt":"")+")",["Platz","Name","Quote","Anwesend","Entschuldigt","Gewertete Dienste","Sonderdienste"],[8,30,10,12,13,16,14]);
+    body(ws,hon.list.map(o=>[o.rank,nm(o.p),o.q,o.p.xR,o.p.eR,o.base,o.p.xS]),[I,null,"0%",I,I,I,I],[2]);
+    hon.list.forEach((o,i)=>{ if(o.rank<=3) ws.getRow(4+i).eachCell(c=>{ c.font={name:"Arial",bold:true}; c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFF2CC"}}; }); });
+    if(!hon.list.length) ws.addRow(["","Noch keine Anwesenheiten erfasst."]);
     // Betreuer
     ws=sheet("Betreuer & Jugendwarte","Betreuer & Jugendwarte – Stunden "+Y,["Name","Funktion","Übungsdienste anwesend","Entschuldigt","Sonderdienste anwesend","Stunden Übung","Stunden Sonderdienst","Zusatzstunden","Stunden gesamt"],[30,16,14,13,14,13,15,13,13]);
     body(ws,r.staff.map(p=>[nm(p),ROLE_LABEL[p.m.role]||"",p.xR,p.eR,p.xS,p.hR,p.hS,p.hX,r.tot(p)]),[null,null,I,I,I,H,H,H,H],[2]);
