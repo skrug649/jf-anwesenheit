@@ -154,6 +154,10 @@ label.f textarea{min-height:110px; resize:vertical; line-height:1.4}
 .member .name{flex:1; min-width:140px; font-weight:600}
 .member.inactive .name{color:var(--muted); text-decoration:line-through}
 
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:20px; padding:8px 14px; font-weight:600; font-size:15px}
+.chip[aria-pressed="true"]{background:var(--navy); color:var(--bg); border-color:var(--navy)}
+.chip[aria-pressed="true"]::before{content:"✓ "}
 .xrow{display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line)}
 .xrow:last-child{border-bottom:0}
 .xrow .d{width:84px; flex:none; color:var(--muted); font-size:14px}
@@ -242,7 +246,10 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
   <section id="view-dienste" class="hidden">
     <div class="section-head">
       <h2>Dienste</h2>
-      <button class="btn" id="newSvcBtn">Neuer Dienst</button>
+      <div class="row">
+        <button class="btn ghost" id="toZusatz1">Zusatzstunden</button>
+        <button class="btn" id="newSvcBtn">Neuer Dienst</button>
+      </div>
     </div>
     <div id="svcList" class="svcgrid"></div>
   </section>
@@ -326,7 +333,13 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
     <p class="hint" style="margin-top:0">Für Betreuer und Jugendwarte: Vorbereitung, Lehrgänge, Besprechungen und alles, was außerhalb der Dienste anfällt.</p>
     <div id="zusatzMissing" class="note hidden">Für Zusatzstunden fehlt noch das Datenbank-Update. Führe in Supabase einmal das Skript „supabase-update-2.sql“ aus.</div>
     <div class="card narrow">
-      <label class="f">Person <select id="zMember"></select></label>
+      <div class="f" style="font-size:14px;color:var(--muted);margin-bottom:12px">
+        <div class="row spread" style="margin-bottom:6px">
+          <span>Wer war dabei?</span>
+          <button type="button" class="btn ghost small" id="zAll">Alle auswählen</button>
+        </div>
+        <div class="chips" id="zMembers" role="group" aria-label="Personen"></div>
+      </div>
       <div class="grid2">
         <label class="f">Datum <input id="zDate" type="date"></label>
         <label class="f">Stunden <input id="zHours" type="number" min="0.25" step="0.25" inputmode="decimal"></label>
@@ -367,12 +380,6 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
     </div>
     <div class="card"><div id="memberList"></div></div>
     <p class="hint">Die Funktion kannst du in der Liste jederzeit ändern. Das Eintrittsdatum zählt für die Quote erst ab diesem Tag. Ausgetretene Mitglieder setzt du auf „Ausgetreten“. Sie verschwinden aus der Anwesenheitsliste, ihre bisherigen Stunden bleiben in der Auswertung.</p>
-
-    <h3 class="sub-h">Zusatzstunden Betreuer</h3>
-    <div class="card narrow">
-      <p style="margin:0 0 12px">Vorbereitung, Lehrgänge und Besprechungen außerhalb der Dienste.</p>
-      <button class="btn ghost small" id="toZusatz1">Zusatzstunden erfassen</button>
-    </div>
 
     <h3 class="sub-h">Konto &amp; Sicherung</h3>
     <div class="card narrow">
@@ -815,51 +822,68 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   });
 
   /* ---------- Zusatzstunden ---------- */
+  const zSel=new Set();
   function openZusatz(from){ state.backTo=from; show("zusatz"); }
-  $("toZusatz1").addEventListener("click",()=>openZusatz("mitglieder"));
+  $("toZusatz1").addEventListener("click",()=>openZusatz("dienste"));
   $("toZusatz2").addEventListener("click",()=>openZusatz("auswertung"));
-  $("backFromZusatz").addEventListener("click",()=>show(state.backTo||"mitglieder"));
+  $("backFromZusatz").addEventListener("click",()=>show(state.backTo||"dienste"));
   function renderZusatz(){
     $("zusatzMissing").classList.toggle("hidden",!state.extraMissing);
-    const sel=$("zMember"), keep=sel.value; sel.textContent="";
     const staff=activeMembers().filter(isStaff);
-    if(!staff.length) sel.append(el("option",{value:"",text:"Keine Betreuer angelegt – Funktion unter „Mitglieder“ setzen"}));
-    staff.forEach(m=>sel.append(el("option",{value:m.id,text:m.name+" ("+(m.role==="jugendwart"?"Jugendwart":"Betreuer")+")"})));
-    if(keep && staff.some(m=>m.id===keep)) sel.value=keep;
-    else if(state.user){ const me=staff.find(m=>m.name && state.user.email && state.user.email.toLowerCase().startsWith(m.name.split(" ")[0].toLowerCase())); if(me) sel.value=me.id; }
+    [...zSel].forEach(id=>{ if(!staff.some(m=>m.id===id)) zSel.delete(id); });
+    const box=$("zMembers"); box.textContent="";
+    if(!staff.length) box.append(el("span",{text:"Noch keine Betreuer angelegt. Setz unter „Mitglieder“ die Funktion auf Betreuer/in oder Jugendwart/in."}));
+    staff.forEach(m=>box.append(el("button",{type:"button",class:"chip","aria-pressed":String(zSel.has(m.id)),text:m.name,
+      onclick:()=>{ zSel.has(m.id)? zSel.delete(m.id) : zSel.add(m.id); renderZusatz(); }})));
+    $("zAll").classList.toggle("hidden",staff.length<2);
+    $("zAll").textContent= staff.length && staff.every(m=>zSel.has(m.id))? "Auswahl aufheben":"Alle auswählen";
     if(!$("zDate").value) $("zDate").value=isoToday();
-    $("zAdd").disabled=!staff.length||state.extraMissing;
-    const list=state.extra.filter(x=>yearOf(x)===state.year).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-    $("zListTitle").textContent="Einträge "+state.year+" ("+nf1.format(list.reduce((a,x)=>a+Number(x.hours),0))+" Std.)";
-    const box=$("zList"); box.textContent="";
-    if(!list.length){ box.append(el("div",{class:"hint",style:"margin:0",text:"Für "+state.year+" sind noch keine Zusatzstunden eingetragen."})); return; }
-    for(const x of list){
-      const m=memberById(x.member_id);
-      box.append(el("div",{class:"xrow"},
+    $("zAdd").disabled=!zSel.size||state.extraMissing;
+    $("zAdd").textContent= zSel.size>1? "Stunden für "+zSel.size+" Personen eintragen" : "Stunden eintragen";
+    // Liste: gleiche Tätigkeit (Datum, Stunden, Wofür) zusammenfassen
+    const list=state.extra.filter(x=>yearOf(x)===state.year);
+    $("zListTitle").textContent="Einträge "+state.year+" ("+nf1.format(list.reduce((a,x)=>a+Number(x.hours),0))+" Personenstunden)";
+    const groups=new Map();
+    list.forEach(x=>{ const k=x.date+"|"+Number(x.hours)+"|"+(x.reason||""); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(x); });
+    const rows=[...groups.values()].sort((a,b)=>String(b[0].date).localeCompare(String(a[0].date)));
+    const lb=$("zList"); lb.textContent="";
+    if(!rows.length){ lb.append(el("div",{class:"hint",style:"margin:0",text:"Für "+state.year+" sind noch keine Zusatzstunden eingetragen."})); return; }
+    for(const g of rows){
+      const x=g[0], names=g.map(e=>memberById(e.member_id)?.name||"(gelöscht)").sort((a,b)=>a.localeCompare(b,"de"));
+      lb.append(el("div",{class:"xrow"},
         el("div",{class:"d",text:fmtShort(x.date)}),
-        el("div",{class:"t"},el("b",{text:m?m.name:"(gelöscht)"}),el("span",{text:x.reason||"ohne Angabe"})),
-        el("div",{class:"h",text:nf1.format(Number(x.hours))+" h"}),
-        el("button",{class:"btn ghost small",text:"Löschen","aria-label":"Eintrag löschen",onclick:()=>deleteExtra(x)})));
+        el("div",{class:"t"},el("b",{text:x.reason||"ohne Angabe"}),el("span",{text:names.join(", ")})),
+        el("div",{class:"h",text:nf1.format(Number(x.hours))+" h"+(g.length>1?" × "+g.length:"")}),
+        el("button",{class:"btn ghost small",text:"Löschen","aria-label":"Eintrag löschen",onclick:()=>deleteExtra(g)})));
     }
   }
+  $("zAll").addEventListener("click",()=>{
+    const staff=activeMembers().filter(isStaff);
+    if(staff.every(m=>zSel.has(m.id))) zSel.clear(); else staff.forEach(m=>zSel.add(m.id));
+    renderZusatz();
+  });
   $("zAdd").addEventListener("click",async()=>{
     if(!navigator.onLine){ toast("Zusatzstunden eintragen geht nur mit Internetverbindung."); return; }
-    const member_id=$("zMember").value, date=$("zDate").value, hours=parseFloat(String($("zHours").value).replace(",","."));
-    if(!member_id){ toast("Bitte eine Person wählen."); return; }
+    const date=$("zDate").value, hours=parseFloat(String($("zHours").value).replace(",","."));
+    if(!zSel.size){ toast("Bitte mindestens eine Person auswählen."); return; }
     if(!date){ toast("Bitte ein Datum wählen."); return; }
     if(!(hours>0)){ toast("Bitte die Stunden eintragen."); return; }
+    const reason=$("zReason").value.trim();
+    const rows=[...zSel].map(member_id=>({member_id,date,hours,reason}));
     $("zAdd").disabled=true;
-    const {data,error}=await sb.from("extra_hours").insert({member_id,date,hours,reason:$("zReason").value.trim()}).select().single();
+    const {data,error}=await sb.from("extra_hours").insert(rows).select();
     $("zAdd").disabled=false;
     if(error){ fail(error); return; }
-    state.extra.push(data); saveCache(); $("zHours").value=""; $("zReason").value="";
-    state.year=yearOf(data); toast("Zusatzstunden eingetragen."); render();
+    state.extra.push(...data); saveCache(); $("zHours").value=""; $("zReason").value=""; zSel.clear();
+    state.year=Number(date.slice(0,4)); toast(rows.length>1? "Zusatzstunden für "+rows.length+" Personen eingetragen." : "Zusatzstunden eingetragen."); render();
   });
-  async function deleteExtra(x){
-    if(!confirm("Eintrag vom "+fmtDate(x.date)+" ("+nf1.format(Number(x.hours))+" Std.) löschen?")) return;
-    const {error}=await sb.from("extra_hours").delete().eq("id",x.id);
+  async function deleteExtra(g){
+    const x=g[0];
+    if(!confirm("Eintrag „"+(x.reason||"ohne Angabe")+"“ vom "+fmtDate(x.date)+(g.length>1?" für alle "+g.length+" Personen":"")+" löschen?")) return;
+    const ids=g.map(e=>e.id);
+    const {error}=await sb.from("extra_hours").delete().in("id",ids);
     if(error){ fail(error,"Löschen"); return; }
-    state.extra=state.extra.filter(e=>e.id!==x.id); saveCache(); render();
+    state.extra=state.extra.filter(e=>!ids.includes(e.id)); saveCache(); render();
   }
 
   /* ---------- Mitglieder ---------- */
