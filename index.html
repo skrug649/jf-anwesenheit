@@ -1673,12 +1673,15 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
      tasks:[["Feuerwehrtechnik (Staffel)","Schaumrohr-Einsatz, UFH"],["Erste Hilfe (Trupp)","Stabile Seitenlage + Vitalfunktionen"],["Feuerwehrwissen (Trupp)","Brandklassen"],["Aufgabenverteilung","zugelost"]]},
     {key:"Jugendspange Gold", group:"Jugendspange", minAge:16, req:"Jugendspange Silber", cond:"mind. 16 Jahre (nach Geburtsjahr), Silber erworben",
      tasks:[["Feuerwehrtechnik (Staffel)","Schachtrettung, Personenrettung"],["Erste Hilfe (Trupp)","Herz-Lungen-Wiederbelebung"],["Feuerwehrwissen (Trupp)","Technische Hilfeleistung „VU“"],["Aufgabenverteilung","zugelost"]]},
-    {key:"Leistungsspange", group:"Leistungsspange", minAge:15, maxAge:18, minMemberYears:1, groupSize:9,
-     cond:"15 bis 18 Jahre (Stichtag 31.12.), mind. 1 Jahr Mitglied, gültiger DJF-Mitgliedsausweis, Gruppe aus 9 Teilnehmenden",
-     tasks:[["Schnelligkeitsübung","8 doppelt gerollte C-Schläuche verlegen und kuppeln, max. 75 Sekunden"],["Löschangriff","Standard-Löschangriff mit 4 Saugschläuchen und 3 C-Rohren"],
-            ["Staffellauf","1.500 m, jede/r läuft einmal, max. 4:10 Minuten"],["Kugelstoßen","je ein Stoß (5 kg männlich, 4 kg weiblich), zusammen mind. 55 m"],
-            ["Fragenbeantwortung","ca. 15 Minuten Gruppengespräch: Organisation, Geräte, Löschverfahren, Unfallverhütung, Gesellschaft und Jugendpolitik"],
-            ["Gesamteindruck","Haltung und Auftreten der Gruppe"],["Bestanden","mind. 10 Punkte, keine Disziplin mit 0 Punkten"]]}];
+    {key:"Leistungsspange", group:"Leistungsspange", minAge:15, maxAge:18, minMemberYears:1, units:true,
+     cond:"15 bis 18 Jahre (Stichtag 31.12.), mind. 1 Jahr Mitglied · Antreten als Gruppe (9) oder Staffel (6)",
+     head:["Disziplin","Gruppe (9)","Staffel (6)"],
+     tasks:[["Schnelligkeitsübung","8 C-Schläuche, max. 75 Sek.","5 C-Schläuche, max. 70 Sek."],
+            ["Löschangriff","3 C-Rohre","2 C-Rohre"],
+            ["Staffellauf","1.500 m, max. 4:15 Min.","1.000 m, max. 2:50 Min."],
+            ["Kugelstoßen (je 1 Stoß, Kugel 4 kg m / 3 kg w)","Gesamtweite mind. 55 m","Gesamtweite mind. 36 m"],
+            ["Fragenbeantwortung","alle","alle"],
+            ["Bestanden","mind. 10 Punkte (je Übung und Gesamteindruck 0–4 Punkte); Löschangriff oder Fragen mit 0 bzw. zwei Nullen = nicht bestanden","wie Gruppe"]]}];
   const BADGES=BADGE_DEFS.map(d=>d.key);
   const natureTopic=Y=> Y%2===0? "Blumen, Vogel, Feldfrüchte" : "Blätter, Käfer, Gesteine";
   const hasBadge=(m,k)=>state.badges.some(b=>b.member_id===m.id && b.badge===k);
@@ -1815,19 +1818,33 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       const ok=rows.filter(r=>r.st.state==="ok"||r.st.state==="check"), done=rows.filter(r=>r.st.state==="done");
       const card=el("div",{class:"card az-card"},el("h4",{text:def.key}),el("div",{class:"req",text:def.cond}));
       if(ok.length){
-        card.append(el("div",{class:"f-lab",text:"Kommen "+Y+" in Frage ("+ok.length+")"+(def.groupSize? " – Gruppe braucht "+def.groupSize+(ok.length<def.groupSize?", ggf. mit anderer Wehr zusammenlegen":""):"")+":"}));
+        card.append(el("div",{class:"f-lab",text:"Kommen "+Y+" in Frage ("+ok.length+"):"}));
         card.append(el("div",{class:"who"},...ok.map(r=>{ const sp=el("span",{class:r.st.state==="check"?"chk":"",text:r.m.name+" ("+ageIn(r.m,Y)+")"}); if(r.st.state==="check") sp.title=r.st.text; return sp; })));
+        if(def.units) card.append(el("div",{class:"none",style:"color:var(--ink)",text:unitPlan(ok.length)}));
         if(ok.some(r=>r.st.state==="check")) card.append(el("div",{class:"none",text:"Gelb: Mitgliedschaft erst seit "+(Y-1)+" – bitte prüfen, ob bis zur Abnahme ein Jahr erreicht ist."}));
         card.append(el("button",{class:"btn ghost small",style:"margin-bottom:10px",text: ok.length===1? "Rückmeldeliste anlegen (1 Person)" : "Rückmeldeliste für diese "+ok.length+" anlegen",onclick:()=>makeBadgeList(def,Y,ok.map(r=>r.m.id))}));
       } else card.append(el("div",{class:"none",text:"Im Jahr "+Y+" kommt niemand in Frage"+(noBirth.length?" (Geburtsjahre fehlen teilweise)":"")+"."}));
       if(done.length) card.append(el("div",{class:"none",text:"Bereits erworben: "+done.map(r=>r.m.name).join(", ")}));
       const det=el("details",{class:"az-det"},el("summary",{text:"Aufgaben und Bedingungen"}));
+      if(def.head){ det.append(el("table",null,el("thead",null,el("tr",null,...def.head.map(h=>el("th",{text:h})))),el("tbody",null,...def.tasks.map(r=>el("tr",null,el("th",{text:r[0]}),...r.slice(1).map(c=>el("td",{text:c})))))));
+        det.append(el("p",{class:"hint",style:"margin:8px 0 0",text:"Stand: Richtlinien der Deutschen Jugendfeuerwehr 01.01.2024. Die zugelassenen Jahrgänge werden jedes Jahr neu bekanntgegeben – bitte mit der aktuellen Ausschreibung abgleichen."}));
+        card.append(det); box.append(card); continue; }
       const tasks= def.group==="Jugendspange"? def.tasks.slice(0,3).concat([["Natur/Umwelt (Trupp)",natureTopic(Y)+" ("+(Y%2===0?"gerade":"ungerade")+" Jahre, jährlich ausgelost)"]],def.tasks.slice(3)) : def.tasks;
       det.append(el("table",null,el("tbody",null,...tasks.map(([a,b])=>el("tr",null,el("th",{text:a}),el("td",{text:b}))))));
       if(def.group==="Leistungsspange") det.append(el("p",{class:"hint",style:"margin:8px 0 0",text:"Die zugelassenen Jahrgänge veröffentlicht die Deutsche Jugendfeuerwehr jedes Jahr. Bitte mit der aktuellen Ausschreibung abgleichen."}));
       card.append(det);
       box.append(card);
     }
+  }
+  // Wie viele Gruppen (9) und Staffeln (6) lassen sich bilden?
+  function unitPlan(n){
+    let best={g:0,s:0,used:0};
+    for(let g=0; g*9<=n; g++){ const s2=Math.floor((n-g*9)/6), used=g*9+s2*6; if(used>best.used || (used===best.used && g+s2<best.g+best.s)) best={g,s:s2,used}; }
+    const parts=[]; if(best.g) parts.push(plural(best.g,"Gruppe","Gruppen")); if(best.s) parts.push(plural(best.s,"Staffel","Staffeln"));
+    const rest=n-best.used;
+    if(!parts.length) return "Für eine Staffel fehlen noch "+(6-n)+" – ggf. mit einer anderen Jugendfeuerwehr zusammenlegen.";
+    let k=0; if(rest){ for(k=1;k<=5;k++){ const m=n+k; let ok=false; for(let g=0;g*9<=m;g++) if((m-g*9)%6===0){ ok=true; break; } if(ok) break; } }
+    return "Reicht für "+parts.join(" und ")+(rest? ", "+rest+" übrig – mit "+k+" weiteren könnten alle antreten (ggf. mit anderer Jugendfeuerwehr)" : "")+".";
   }
   async function makeBadgeList(def,Y,ids){
     if(!needOnline()) return;
