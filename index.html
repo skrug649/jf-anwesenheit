@@ -198,6 +198,41 @@ label.f textarea{min-height:110px; resize:vertical; line-height:1.4}
 #lProg,.lcard .counts{white-space:pre-line}
 .person .name small{display:block; font-weight:400; font-size:13px; color:var(--muted); white-space:normal}
 .member .openitems{display:block; font-weight:400; font-size:13px; color:var(--warn)}
+.member .name.link{cursor:pointer}
+.member .extra{display:block; font-weight:400; font-size:13px; color:var(--muted)}
+.member .warnline{display:block; font-weight:600; font-size:13px; color:var(--bad)}
+.btag{display:inline-block; font-size:12px; font-weight:600; color:var(--ok); background:var(--ok-bg); border-radius:5px; padding:1px 6px; margin-left:6px; vertical-align:2px}
+.brow{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 0; border-bottom:1px solid var(--line)}
+.brow:last-child{border-bottom:0}
+.brow b{min-width:130px}
+.brow .when{flex:1; color:var(--ok); font-weight:600}
+.brow input[type=date]{padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink)}
+.eqrow{display:flex; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--line)}
+.eqrow:last-child{border-bottom:0}
+.eqrow .t{flex:1; min-width:0}
+.eqrow .btn{flex:none}
+.eqrow .t b{display:block}
+.eqrow .t span{font-size:14px; color:var(--muted)}
+.eqrow.ret{opacity:.6}
+.az-card h4{margin:0; font-family:"Barlow Condensed",Arial,sans-serif; font-size:21px}
+.az-card .req{font-size:14px; color:var(--muted); margin:2px 0 10px}
+.az-card .who{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+.az-card .who span{background:var(--ok-bg); color:var(--ok); border-radius:8px; padding:4px 10px; font-weight:600; font-size:15px}
+.az-card .who span.chk{background:var(--warn-bg); color:var(--warn)}
+.az-card .none{font-size:14px; color:var(--muted); margin-bottom:10px}
+details.az-det{margin-top:6px}
+details.az-det summary{cursor:pointer; color:var(--special); font-weight:600; font-size:15px}
+details.az-det table{margin-top:8px; font-size:14px}
+details.az-det td,details.az-det th{white-space:normal; text-align:left; vertical-align:top; position:static}
+.bstat{font-size:14px; color:var(--muted); flex:1; min-width:120px}
+.bstat.ok{color:var(--ok); font-weight:600}
+.report{line-height:1.5}
+.report h3{font-size:22px; margin:18px 0 6px}
+.report h3:first-child{margin-top:0}
+.report h4{font-size:18px; margin:14px 0 4px; font-family:"Barlow Condensed",Arial,sans-serif}
+.report p{margin:4px 0 8px}
+.report ul{margin:4px 0 10px; padding-left:20px}
+.report li{margin:2px 0}
 .xrow{display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line)}
 .xrow:last-child{border-bottom:0}
 .xrow .d{width:84px; flex:none; color:var(--muted); font-size:14px}
@@ -297,6 +332,7 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
     <div class="section-head">
       <h2>Dienste</h2>
       <div class="row">
+        <button class="btn ghost" id="icsBtn" title="Dienste als Kalenderdatei herunterladen">Kalender</button>
         <button class="btn ghost" id="toZusatz1">Zusatzstunden</button>
         <button class="btn" id="newSvcBtn">Neuer Dienst</button>
       </div>
@@ -334,6 +370,22 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
         <label class="f">Ende <input id="fEnd" type="time"></label>
       </div>
       <p class="hint">Die Dauer wird aus Beginn und Ende berechnet. Bei mehrtägigen Sonderdiensten wie einem Zeltlager trägst du die Stunden direkt ein.</p>
+      <div id="seriesWrap">
+        <label class="chk-row"><input type="checkbox" id="fSeries">
+          <span><b>Als Serie anlegen</b><br><small>z. B. jeden Mittwoch bis zu den Sommerferien</small></span>
+        </label>
+        <div id="seriesOpts" class="hidden">
+          <div class="grid2">
+            <label class="f">Rhythmus
+              <select id="fEvery"><option value="7">wöchentlich</option><option value="14">alle 2 Wochen</option></select>
+            </label>
+            <label class="f">Bis einschließlich <input id="fUntil" type="date"></label>
+          </div>
+          <div class="f-lab" id="seriesInfo"></div>
+          <div class="chips" id="seriesDates" style="margin-bottom:8px"></div>
+          <p class="hint">Ferien und Feiertage antippen, um sie auszulassen. Tage, an denen schon ein Dienst eingetragen ist, werden übersprungen. Das Thema kannst du später pro Dienst ändern.</p>
+        </div>
+      </div>
       <div class="row spread">
         <button class="btn ghost small" id="deleteSvc">Dienst löschen</button>
         <button class="btn" id="saveSvc">Speichern und zur Anwesenheit</button>
@@ -506,7 +558,13 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
 
   <!-- MITGLIEDER -->
   <section id="view-mitglieder" class="hidden">
-    <div class="section-head"><h2>Mitglieder</h2></div>
+    <div class="section-head">
+      <h2>Mitglieder</h2>
+      <div class="row">
+        <button class="btn ghost small" id="toBadges">Abzeichen</button>
+        <button class="btn ghost small" id="eqExcel">Ausrüstung als Excel</button>
+      </div>
+    </div>
     <div class="card narrow">
       <label class="f">Neues Mitglied
         <input id="mName" placeholder="Vor- und Nachname" autocomplete="off">
@@ -519,6 +577,11 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
             <option value="jugendwart">Jugendwart/in</option>
           </select>
         </label>
+        <label class="f">Geburtsjahr (optional)
+          <input id="mBirth" type="number" inputmode="numeric" min="1950" max="2100" placeholder="z. B. 2014">
+        </label>
+      </div>
+      <div class="grid2">
         <label class="f">Eintritt (optional)
           <input id="mSince" type="date">
         </label>
@@ -526,7 +589,7 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
       <button class="btn" id="addMember">Mitglied hinzufügen</button>
     </div>
     <div class="card"><div id="memberList"></div></div>
-    <p class="hint">Die Funktion kannst du in der Liste jederzeit ändern. Das Eintrittsdatum zählt für die Quote erst ab diesem Tag. Ausgetretene Mitglieder setzt du auf „Ausgetreten“. Sie verschwinden aus der Anwesenheitsliste, ihre bisherigen Stunden bleiben in der Auswertung.</p>
+    <p class="hint">Tipp auf „Details“ für Eintritt, Austritt, Abzeichen und Ausrüstung. Ausgetretene verschwinden aus der Anwesenheitsliste, ihre bisherigen Stunden bleiben in der Auswertung.</p>
 
     <h3 class="sub-h">Konto &amp; Sicherung</h3>
     <div class="card narrow">
@@ -545,11 +608,95 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
     </div>
   </section>
 
+  <!-- MITGLIED -->
+  <section id="view-mitglied" class="hidden">
+    <div class="row spread" style="margin-bottom:10px">
+      <button class="btn ghost small" id="mdBack">Zurück</button>
+    </div>
+    <div class="anw-head" style="margin-bottom:12px"><h2 id="mdTitle"></h2><div class="meta" id="mdMeta"></div></div>
+    <div id="mdMissing" class="note hidden"></div>
+    <div class="card narrow">
+      <label class="f">Name <input id="mdName" autocomplete="off"></label>
+      <div class="grid2">
+        <label class="f">Funktion
+          <select id="mdRole">
+            <option value="jugend">Jugendliche/r</option>
+            <option value="betreuer">Betreuer/in</option>
+            <option value="jugendwart">Jugendwart/in</option>
+          </select>
+        </label>
+        <label class="f">Geburtsjahr <input id="mdBirth" type="number" inputmode="numeric" min="1950" max="2100" placeholder="z. B. 2014"></label>
+      </div>
+      <div class="grid2">
+        <label class="f">Eintritt <input id="mdSince" type="date"></label>
+      </div>
+      <div class="row spread">
+        <button class="btn ghost small" id="mdLeave">Ausgetreten</button>
+        <button class="btn" id="mdSave">Speichern</button>
+      </div>
+    </div>
+    <h3 class="sub-h" id="mdStatsTitle">Dieses Jahr</h3>
+    <div class="kpis" id="mdStats"></div>
+    <div id="mdOpenWrap">
+      <h3 class="sub-h">Offene Punkte</h3>
+      <div class="card" id="mdOpen"></div>
+    </div>
+    <h3 class="sub-h">Abzeichen</h3>
+    <div class="card narrow" id="mdBadges"></div>
+    <h3 class="sub-h">Ausrüstung</h3>
+    <div class="card" id="mdEquip"></div>
+    <div class="card narrow">
+      <div class="grid2">
+        <label class="f">Teil <input id="eqItem" list="eqItems" autocomplete="off" placeholder="z. B. Jacke"></label>
+        <label class="f">Größe <input id="eqSize" autocomplete="off" placeholder="z. B. 152"></label>
+      </div>
+      <div class="grid2">
+        <label class="f">Nr. / Notiz (optional) <input id="eqNote" autocomplete="off"></label>
+        <label class="f">Ausgegeben am <input id="eqDate" type="date"></label>
+      </div>
+      <button class="btn" id="eqAdd">Ausgeben</button>
+      <datalist id="eqItems">
+        <option value="Jacke"><option value="Hose"><option value="Helm"><option value="Handschuhe"><option value="Stiefel">
+        <option value="T-Shirt"><option value="Pullover"><option value="Kappe"><option value="Gürtel">
+      </datalist>
+    </div>
+  </section>
+
+  <!-- ABZEICHEN-ÜBERSICHT -->
+  <section id="view-abzeichen" class="hidden">
+    <div class="section-head">
+      <h2>Abzeichen</h2>
+      <button class="btn ghost small" id="azBack">Zurück</button>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <span style="font-size:15px;color:var(--muted)">Abnahme im Jahr</span>
+      <select id="azYear" class="rolesel"></select>
+    </div>
+    <div id="azNote" class="note hidden"></div>
+    <div id="azBody"></div>
+  </section>
+
+  <!-- JAHRESBERICHT -->
+  <section id="view-bericht" class="hidden">
+    <div class="row spread" style="margin-bottom:10px">
+      <button class="btn ghost small" id="rbBack">Zurück</button>
+      <div class="row">
+        <button class="btn ghost small" id="rbCopy">Text kopieren</button>
+        <button class="btn small" id="rbWord">Als Word herunterladen</button>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:0">Entwurf aus den Daten der App. In Word kannst du ihn ergänzen und anpassen.</p>
+    <div class="card report" id="rbBody"></div>
+  </section>
+
   <!-- AUSWERTUNG -->
   <section id="view-auswertung" class="hidden">
     <div class="section-head">
       <h2 id="evTitle">Auswertung</h2>
-      <button class="btn small" id="exportXlsx">Als Excel herunterladen</button>
+      <div class="row">
+        <button class="btn ghost small" id="toReport">Jahresbericht</button>
+        <button class="btn small" id="exportXlsx">Als Excel herunterladen</button>
+      </div>
     </div>
     <div class="kpis">
       <div class="kpi"><b id="kSvc">0</b><small>Übungsdienste</small></div>
@@ -600,6 +747,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   "use strict";
   const $ = id => document.getElementById(id);
   const state = { members:[], services:[], extra:[], extraMissing:false, lists:[], listsMissing:false,
+                  badges:[], equipment:[], memberExtMissing:false, currentMember:null, seriesOff:new Set(),
                   currentList:null, editingList:null, listKind:"rsvp", listWho:"jugend", listPick:new Set(), onlyOpen:false, showClosed:false, year:new Date().getFullYear(), view:"dienste",
                   currentId:null, editingId:null, kind:"regular", user:null, backTo:"dienste", showAllUpcoming:false };
   const WEEKDAYS=["So","Mo","Di","Mi","Do","Fr","Sa"];
@@ -702,9 +850,9 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       else { const s=state.services.find(x=>x.id===op.id); if(s) s.note=op.note; }
     }
   }
-  function saveCache(){ if(state.user) lsSet(LS.cache,{user:state.user.email,members:state.members,services:state.services,extra:state.extra,lists:state.lists,ts:Date.now()}); }
+  function saveCache(){ if(state.user) lsSet(LS.cache,{user:state.user.email,members:state.members,services:state.services,extra:state.extra,lists:state.lists,badges:state.badges,equipment:state.equipment,ts:Date.now()}); }
   function loadCache(){ const c=lsGet(LS.cache,null); if(!c||!state.user||c.user!==state.user.email) return false;
-    state.members=c.members||[]; state.services=c.services||[]; state.extra=c.extra||[]; state.lists=(c.lists||[]).map(normList); applyQueue(); return c.ts; }
+    state.members=c.members||[]; state.services=c.services||[]; state.extra=c.extra||[]; state.lists=(c.lists||[]).map(normList); state.badges=c.badges||[]; state.equipment=c.equipment||[]; applyQueue(); return c.ts; }
   function updateOffline(){
     const n=queue().length, off=!navigator.onLine, b=$("offlineBar");
     if(!state.user||(!off&&!n)){ b.classList.add("hidden"); return; }
@@ -744,9 +892,11 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
         e1.forEach(r=>{ if(lm[r.list_id]) lm[r.list_id].entries[r.member_id]=normEntry(r); });
         L=l1;
       }catch(e){ console.warn(e); state.listsMissing=true; }
+      let B=[],E=[]; state.memberExtMissing=false;
+      try{ [B,E]=await Promise.all([fetchAll("badges"),fetchAll("equipment")]); }catch(e){ console.warn(e); state.memberExtMissing=true; }
       const map={}; s.forEach(r=>{ r.att={}; if(r.note==null) r.note=""; map[r.id]=r; });
       a.forEach(r=>{ if(map[r.service_id]) map[r.service_id].att[r.member_id]=r.status; });
-      state.members=m; state.services=s; state.extra=x; state.lists=L;
+      state.members=m; state.services=s; state.extra=x; state.lists=L; state.badges=B; state.equipment=E;
       applyQueue(); saveCache();
       const {data:b}=await sb.from("betreuer").select("email");
       if(!b||!b.length) note("Dein Konto ist noch nicht als Betreuer freigeschaltet. Trag deine E-Mail-Adresse in Supabase in die Tabelle „betreuer“ ein.");
@@ -774,7 +924,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   $("backupNow").addEventListener("click",()=>$("backupBtn").click());
 
   /* ---------- Navigation ---------- */
-  const VIEWS=["login","dienste","edit","anw","zusatz","listen","liste","listedit","mitglieder","auswertung"];
+  const VIEWS=["login","dienste","edit","anw","zusatz","listen","liste","listedit","mitglieder","mitglied","abzeichen","auswertung","bericht"];
   function setStickTop(){
     const h=document.querySelector("header.top").offsetHeight, nav=$("tabs");
     const extra=(!nav.classList.contains("hidden") && getComputedStyle(nav).position==="sticky")? nav.offsetHeight:0;
@@ -787,13 +937,13 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     for(const v of VIEWS) $("view-"+v).classList.toggle("hidden",v!==view);
     const loggedIn=view!=="login";
     for(const id of ["tabs","yearSel","refreshBtn","logoutTop"]) $(id).classList.toggle("hidden",!loggedIn);
-    const tab=(view==="edit"||view==="anw")?"dienste":(view==="liste"||view==="listedit")?"listen":view==="zusatz"?state.backTo:view;
+    const tab=(view==="edit"||view==="anw")?"dienste":(view==="liste"||view==="listedit")?"listen":(view==="mitglied"||view==="abzeichen")?"mitglieder":view==="bericht"?"auswertung":view==="zusatz"?state.backTo:view;
     document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
     setStickTop(); render(); window.scrollTo(0,0);
   }
   document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
   $("refreshBtn").addEventListener("click",()=>loadAll());
-  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && state.user && state.view!=="edit" && state.view!=="anw" && state.view!=="listedit") loadAll(true); });
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && state.user && state.view!=="edit" && state.view!=="anw" && state.view!=="listedit" && state.view!=="mitglied") loadAll(true); });
 
   function fillYears(){
     const ys=new Set([new Date().getFullYear(),state.year]);
@@ -949,9 +1099,35 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     $("fHours").value=s? String(svcHours(s)):"2";
     setKind(s?.kind==="special"?"special":"regular");
     $("deleteSvc").classList.toggle("hidden",!s);
-    $("saveSvc").textContent=s?"Änderungen speichern":"Speichern und zur Anwesenheit";
+    $("seriesWrap").classList.toggle("hidden",!!s);
+    $("fSeries").checked=false; $("fUntil").value=""; $("fEvery").value="7"; state.seriesOff=new Set(); renderSeries();
     show("edit"); $("fTitle").focus();
   }
+  const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  function seriesAll(){
+    const start=parseDate($("fDate").value), end=parseDate($("fUntil").value), step=Number($("fEvery").value)||7, out=[];
+    if(!start||!end||end<start) return out;
+    for(let d=new Date(start); d<=end && out.length<120; d.setDate(d.getDate()+step)) out.push(isoOf(d));
+    return out;
+  }
+  const seriesTaken=iso=>state.services.some(x=>x.date===iso);
+  function seriesDates(){ return seriesAll().filter(d=>!state.seriesOff.has(d) && !seriesTaken(d)); }
+  function renderSeries(){
+    const on=$("fSeries").checked && !state.editingId;
+    $("seriesOpts").classList.toggle("hidden",!on);
+    if(state.editingId){ $("saveSvc").textContent="Änderungen speichern"; return; }
+    if(!on){ $("saveSvc").textContent="Speichern und zur Anwesenheit"; return; }
+    const all=seriesAll(), use=seriesDates(), box=$("seriesDates"); box.textContent="";
+    if(!$("fUntil").value) $("seriesInfo").textContent="Bitte das Enddatum wählen.";
+    else if(!all.length) $("seriesInfo").textContent="Das Enddatum liegt vor dem Startdatum.";
+    else $("seriesInfo").textContent=use.length+" von "+all.length+" Terminen werden angelegt"+(all.length>=120?" (höchstens 120 auf einmal)":"")+":";
+    all.forEach(d=>{ const taken=seriesTaken(d);
+      const b=el("button",{type:"button",class:"chip","aria-pressed":String(!taken && !state.seriesOff.has(d)),text:fmtShort(d)+(taken?" (belegt)":"")});
+      if(taken) b.disabled=true; else b.addEventListener("click",()=>{ state.seriesOff.has(d)? state.seriesOff.delete(d) : state.seriesOff.add(d); renderSeries(); });
+      box.append(b); });
+    $("saveSvc").textContent= use.length? use.length+" Dienste anlegen" : "Dienste anlegen";
+  }
+  ["fSeries","fEvery","fUntil","fDate"].forEach(id=>$(id).addEventListener("change",renderSeries));
   $("newSvcBtn").addEventListener("click",()=>openEditor(null));
   $("cancelEdit").addEventListener("click",()=>show(state.editingId?"anw":"dienste"));
   $("editSvcBtn").addEventListener("click",()=>openEditor(state.currentId));
@@ -963,6 +1139,20 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     if(!(hours>=0)){ toast("Bitte die Dauer in Stunden eintragen."); return; }
     const body={date,title:$("fTitle").value.trim(),kind:state.kind,category:state.kind==="special"?$("fCat").value.trim():"",
                 start_time:$("fStart").value||null,end_time:$("fEnd").value||null,hours};
+    if(!state.editingId && $("fSeries").checked){
+      if(!$("fUntil").value){ toast("Bitte für die Serie ein Enddatum wählen."); return; }
+      const dates=seriesDates(); if(!dates.length){ toast("Keine freien Termine in diesem Zeitraum."); return; }
+      $("saveSvc").disabled=true;
+      try{
+        const rows=dates.map(d=>({...body,date:d}));
+        const {data,error}=await sb.from("services").insert(rows).select(); if(error) throw error;
+        data.forEach(r=>{ r.att={}; if(r.note==null) r.note=""; state.services.push(r); });
+        saveCache(); state.year=yearOf(data[0]); state.showAllUpcoming=true;
+        toast(data.length+" Dienste angelegt."); show("dienste");
+      }catch(e){ fail(e); }
+      finally{ $("saveSvc").disabled=false; }
+      return;
+    }
     $("saveSvc").disabled=true;
     try{
       let row;
@@ -987,6 +1177,39 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     const {error}=await sb.from("services").delete().eq("id",s.id);
     if(error){ fail(error,"Löschen"); return; }
     state.services=state.services.filter(x=>x.id!==s.id); saveCache(); toast("Dienst gelöscht."); show("dienste");
+  });
+
+  /* ---------- Kalender-Export (.ics) ---------- */
+  $("icsBtn").addEventListener("click",()=>{
+    const list=state.services.filter(x=>yearOf(x)===state.year).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    if(!list.length){ toast("Für "+state.year+" sind keine Dienste eingetragen."); return; }
+    const esc=t=>String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+    const blen=ch=>{ const c=ch.codePointAt(0); return c<0x80?1:c<0x800?2:c<0x10000?3:4; };
+    const fold=line=>{ const out=[]; let cur="", n=0; for(const ch of line){ const b=blen(ch); if(n+b>73){ out.push(cur); cur=" "+ch; n=1+b; } else { cur+=ch; n+=b; } } out.push(cur); return out.join("\r\n"); };
+    const ymd=iso=>iso.replace(/-/g,"");
+    const hm=t=>String(t).slice(0,5).replace(":","")+"00";
+    const now=new Date(), stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+    const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JF Mengeringhausen//Anwesenheit//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+      "X-WR-CALNAME:JF Mengeringhausen "+state.year,"X-WR-TIMEZONE:Europe/Berlin",
+      "BEGIN:VTIMEZONE","TZID:Europe/Berlin",
+      "BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT",
+      "BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD",
+      "END:VTIMEZONE"];
+    for(const x of list){
+      const sp=x.kind==="special";
+      L.push("BEGIN:VEVENT","UID:"+x.id+"@jf-mengeringhausen","DTSTAMP:"+stamp);
+      if(x.start_time && x.end_time){
+        let endDate=x.date; if(String(x.end_time)<=String(x.start_time)){ const d=parseDate(x.date); d.setDate(d.getDate()+1); endDate=isoOf(d); }
+        L.push("DTSTART;TZID=Europe/Berlin:"+ymd(x.date)+"T"+hm(x.start_time),"DTEND;TZID=Europe/Berlin:"+ymd(endDate)+"T"+hm(x.end_time));
+      }else{ const d=parseDate(x.date); d.setDate(d.getDate()+1); L.push("DTSTART;VALUE=DATE:"+ymd(x.date),"DTEND;VALUE=DATE:"+ymd(isoOf(d))); }
+      L.push(fold("SUMMARY:"+esc("JF: "+(x.title||kindLabel(x)))));
+      L.push(fold("DESCRIPTION:"+esc(kindLabel(x)+(svcHours(x)?" · "+nf1.format(svcHours(x))+" Std.":""))));
+      if(sp) L.push("CATEGORIES:"+esc(x.category||"Sonderdienst"));
+      L.push("END:VEVENT");
+    }
+    L.push("END:VCALENDAR");
+    downloadFile("JF_Mengeringhausen_Dienste_"+state.year+".ics",L.join("\r\n")+"\r\n","text/calendar;charset=utf-8");
+    toast(list.length+" Termine exportiert. Datei antippen bzw. in Outlook/Google Kalender importieren.");
   });
 
   /* ---------- Zusatzstunden ---------- */
@@ -1442,8 +1665,46 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       out.push(x===null? "Rückmeldung "+l.title : (x===l.title? x : x+" ("+l.title+")"))));
     return out;
   }
+  // Quelle Jugendspange: Übersicht „Die Stufen der Jugendspange“ (Kreisjugendfeuerwehr); Leistungsspange: Merkblatt der Deutschen Jugendfeuerwehr
+  const BADGE_DEFS=[
+    {key:"Jugendspange Bronze", group:"Jugendspange", minAge:10, req:null, cond:"mind. 10 Jahre (nach Geburtsjahr), keine Vorbedingung",
+     tasks:[["Feuerwehrtechnik (Staffel)","Werfer-Einsatz, Unterflurhydrant"],["Erste Hilfe (Trupp)","Schocklage"],["Feuerwehrwissen (Trupp)","Wasserführende Armaturen"],["Aufgabenverteilung","frei wählbar"]]},
+    {key:"Jugendspange Silber", group:"Jugendspange", minAge:13, req:"Jugendspange Bronze", cond:"mind. 13 Jahre (nach Geburtsjahr), Bronze erworben",
+     tasks:[["Feuerwehrtechnik (Staffel)","Schaumrohr-Einsatz, UFH"],["Erste Hilfe (Trupp)","Stabile Seitenlage + Vitalfunktionen"],["Feuerwehrwissen (Trupp)","Brandklassen"],["Aufgabenverteilung","zugelost"]]},
+    {key:"Jugendspange Gold", group:"Jugendspange", minAge:16, req:"Jugendspange Silber", cond:"mind. 16 Jahre (nach Geburtsjahr), Silber erworben",
+     tasks:[["Feuerwehrtechnik (Staffel)","Schachtrettung, Personenrettung"],["Erste Hilfe (Trupp)","Herz-Lungen-Wiederbelebung"],["Feuerwehrwissen (Trupp)","Technische Hilfeleistung „VU“"],["Aufgabenverteilung","zugelost"]]},
+    {key:"Leistungsspange", group:"Leistungsspange", minAge:15, maxAge:18, minMemberYears:1, groupSize:9,
+     cond:"15 bis 18 Jahre (Stichtag 31.12.), mind. 1 Jahr Mitglied, gültiger DJF-Mitgliedsausweis, Gruppe aus 9 Teilnehmenden",
+     tasks:[["Schnelligkeitsübung","8 doppelt gerollte C-Schläuche verlegen und kuppeln, max. 75 Sekunden"],["Löschangriff","Standard-Löschangriff mit 4 Saugschläuchen und 3 C-Rohren"],
+            ["Staffellauf","1.500 m, jede/r läuft einmal, max. 4:10 Minuten"],["Kugelstoßen","je ein Stoß (5 kg männlich, 4 kg weiblich), zusammen mind. 55 m"],
+            ["Fragenbeantwortung","ca. 15 Minuten Gruppengespräch: Organisation, Geräte, Löschverfahren, Unfallverhütung, Gesellschaft und Jugendpolitik"],
+            ["Gesamteindruck","Haltung und Auftreten der Gruppe"],["Bestanden","mind. 10 Punkte, keine Disziplin mit 0 Punkten"]]}];
+  const BADGES=BADGE_DEFS.map(d=>d.key);
+  const natureTopic=Y=> Y%2===0? "Blumen, Vogel, Feldfrüchte" : "Blätter, Käfer, Gesteine";
+  const hasBadge=(m,k)=>state.badges.some(b=>b.member_id===m.id && b.badge===k);
+  const ageIn=(m,Y)=> m.birth_year? Y-Number(m.birth_year) : null;
+  function badgeStatus(m,def,Y){
+    if(hasBadge(m,def.key)) return {state:"done"};
+    if(def.req && !hasBadge(m,def.req)) return {state:"no",text:"erst "+def.req.replace("Jugendspange ","")+" nötig"};
+    const a=ageIn(m,Y);
+    if(a==null) return {state:"unknown",text:"Geburtsjahr fehlt"};
+    if(a<def.minAge) return {state:"no",text:"möglich ab "+(Number(m.birth_year)+def.minAge)};
+    if(def.maxAge && a>def.maxAge) return {state:"no",text:"zu alt (bis "+def.maxAge+" Jahre)"};
+    if(def.minMemberYears && m.since && Number(m.since.slice(0,4))>=Y) return {state:"no",text:"noch kein Jahr Mitglied"};
+    const check= def.minMemberYears && m.since && Number(m.since.slice(0,4))===Y-1;
+    return {state: check? "check":"ok", text:a+" Jahre im Jahr "+Y+(check? " · 1 Jahr Mitgliedschaft bis zur Abnahme prüfen (seit "+fmtDate(m.since)+")":"")};
+  }
+  const badgesOf=m=>state.badges.filter(b=>b.member_id===m.id).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const equipOf=(m,all)=>state.equipment.filter(e=>e.member_id===m.id && (all || !e.returned)).sort((a,b)=>String(a.issued).localeCompare(String(b.issued)));
+  const eqLabel=e=>e.item+(e.size?" Gr. "+e.size:"")+(e.note?" ("+e.note+")":"");
   function memberName(m,inactive){
-    const d=el("div",{class:"name",text:m.name+(m.since?"  (seit "+fmtDate(m.since)+")":"")});
+    const d=el("div",{class:"name link",text:m.name,onclick:()=>openMember(m.id)});
+    badgesOf(m).forEach(b=>d.append(el("span",{class:"btag",text:b.badge})));
+    const sub=[]; if(m.birth_year) sub.push("Jg. "+m.birth_year); if(m.since) sub.push("seit "+fmtDate(m.since)); if(inactive && m.left_at) sub.push("ausgetreten "+fmtDate(m.left_at));
+    const eq=equipOf(m);
+    if(!inactive && eq.length) sub.push("Ausrüstung: "+eq.map(e=>e.item+(e.size?" "+e.size:"")).join(", "));
+    if(sub.length) d.append(el("span",{class:"extra",text:sub.join(" · ")}));
+    if(inactive && eq.length) d.append(el("span",{class:"warnline",text:"Noch nicht zurück: "+eq.map(eqLabel).join(", ")}));
     const oi=inactive? [] : openItemsOf(m);
     if(oi.length) d.append(el("span",{class:"openitems",text:"Offen: "+oi.join(", ")}));
     return d;
@@ -1457,8 +1718,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       box.append(el("div",{class:"member"+(inactive?" inactive":"")},
         memberName(m,inactive),
         roleSelect(m),
-        el("button",{class:"btn ghost small",text:"Bearbeiten",onclick:()=>editMember(m)}),
-        el("button",{class:"btn ghost small",text:inactive?"Wieder aktiv":"Ausgetreten",onclick:()=>toggleMember(m)})));
+        el("button",{class:"btn ghost small",text:"Details",onclick:()=>openMember(m.id)})));
     }
     $("whoami").textContent=state.user?.email||"";
     const last=lsGet(LS.backup,0);
@@ -1467,25 +1727,211 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   $("addMember").addEventListener("click",async()=>{
     const name=$("mName").value.trim(); if(!name){ toast("Bitte einen Namen eintragen."); return; }
     if(state.members.some(m=>m.name.toLowerCase()===name.toLowerCase())){ toast("Dieser Name ist schon angelegt."); return; }
-    const {data,error}=await sb.from("members").insert({name,active:true,role:$("mRole").value,since:$("mSince").value||null}).select().single();
+    const by=parseBirth($("mBirth").value); if(by===false) return;
+    const row={name,active:true,role:$("mRole").value,since:$("mSince").value||null}; if(by!=null) row.birth_year=by;
+    const {data,error}=await sb.from("members").insert(row).select().single();
     if(error){ fail(error); return; }
-    state.members.push(data); saveCache(); $("mName").value=""; $("mSince").value=""; toast(name+" hinzugefügt."); renderMembers(); $("mName").focus();
+    state.members.push(data); saveCache(); $("mName").value=""; $("mSince").value=""; $("mBirth").value=""; toast(name+" hinzugefügt."); renderMembers(); $("mName").focus();
   });
   $("mName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("addMember").click(); });
-  async function editMember(m){
-    const n=prompt("Name", m.name); if(n===null) return;
-    const since=prompt("Eintrittsdatum (TT.MM.JJJJ, leer lassen für keins)", m.since? fmtDate(m.since):""); if(since===null) return;
-    let sinceIso=null;
-    if(since.trim()){ const p=since.trim().split("."); if(p.length!==3){ toast("Datum bitte als TT.MM.JJJJ."); return; } sinceIso=p[2].padStart(4,"20")+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0"); }
-    const {data,error}=await sb.from("members").update({name:n.trim()||m.name,since:sinceIso}).eq("id",m.id).select().single();
-    if(error){ fail(error); return; }
-    state.members=state.members.map(x=>x.id===m.id?data:x); saveCache(); render();
+  /* ---------- Mitglied: Details ---------- */
+  const curMember=()=>state.members.find(x=>x.id===state.currentMember);
+  // false = ungültig (Meldung schon gezeigt), null = leer, sonst Jahreszahl
+  function parseBirth(v){ v=String(v||"").trim(); if(!v) return null; const n=Number(v);
+    if(!Number.isInteger(n) || n<1950 || n>new Date().getFullYear()){ toast("Bitte das Geburtsjahr vierstellig eingeben, z. B. 2014."); return false; } return n; }
+  const birthColMissing=()=> state.members.length>0 && !state.members.some(m=>"birth_year" in m);
+  function openMember(id){ state.currentMember=id; show("mitglied"); fillMemberForm(); }
+  function fillMemberForm(){
+    const m=curMember(); if(!m) return;
+    $("mdName").value=m.name; $("mdRole").value=m.role||"jugend"; $("mdSince").value=m.since||""; $("mdBirth").value=m.birth_year||"";
+    $("eqItem").value=""; $("eqSize").value=""; $("eqNote").value=""; $("eqDate").value=isoToday();
   }
-  async function toggleMember(m){
-    const {data,error}=await sb.from("members").update({active:m.active===false}).eq("id",m.id).select().single();
-    if(error){ fail(error); return; }
-    state.members=state.members.map(x=>x.id===m.id?data:x); saveCache(); render();
+  $("mdBack").addEventListener("click",()=>show("mitglieder"));
+  function renderMemberDetail(){
+    const m=curMember(); if(!m){ show("mitglieder"); return; }
+    const inactive=m.active===false;
+    $("mdTitle").textContent=m.name;
+    $("mdMeta").textContent=[ROLE_LABEL[m.role]||"", m.birth_year&&("Jahrgang "+m.birth_year+" ("+ageIn(m,new Date().getFullYear())+" Jahre)"), m.since&&("seit "+fmtDate(m.since)), inactive&&("ausgetreten"+(m.left_at?" am "+fmtDate(m.left_at):""))].filter(Boolean).join(" · ");
+    const miss=[]; if(state.memberExtMissing) miss.push("„supabase-update-4.sql“ (Austritt, Abzeichen, Ausrüstung)"); if(birthColMissing()) miss.push("„supabase-update-5.sql“ (Geburtsjahr)");
+    $("mdMissing").textContent= miss.length? "Es fehlt noch ein Datenbank-Update. Führe in Supabase einmal "+miss.join(" und ")+" aus." : "";
+    $("mdMissing").classList.toggle("hidden",!miss.length);
+    $("mdLeave").textContent= inactive? "Wieder aktiv setzen" : "Ausgetreten";
+    // Jahreswerte
+    const r=computeYear(), p=r.youth.concat(r.staff).find(x=>x.m.id===m.id);
+    $("mdStatsTitle").textContent="Jahr "+state.year+" (bis heute)";
+    const st=$("mdStats"); st.textContent="";
+    const kpi=(v,l)=>el("div",{class:"kpi"},el("b",{text:v}),el("small",{text:l}));
+    if(p){ const q=quote(p);
+      st.append(kpi(p.xR+" / "+p.possible,"Übungsdienste"), kpi(q==null?"–":Math.round(q*100)+" %","Quote"), kpi(String(p.xS),"Sonderdienste"), kpi(nf1.format(r.tot(p)),"Stunden"+(isStaff(m)?" inkl. Zusatz":""))); }
+    else st.append(el("div",{class:"hint",style:"grid-column:1/-1;margin:0",text:"Keine Daten für "+state.year+"."}));
+    // offene Punkte
+    const oi=openItemsOf(m); $("mdOpenWrap").classList.toggle("hidden",!oi.length||inactive);
+    const ob=$("mdOpen"); ob.textContent=""; ob.append(el("ul",{style:"margin:0;padding-left:20px"},...oi.map(t=>el("li",{text:t}))));
+    // Abzeichen
+    const bb=$("mdBadges"); bb.textContent="";
+    const Ynow=new Date().getFullYear();
+    const legacy=state.badges.filter(b=>b.member_id===m.id && !BADGES.includes(b.badge));
+    BADGES.concat(legacy.map(b=>b.badge)).forEach(name=>{
+      const def=BADGE_DEFS.find(d=>d.key===name);
+      const have=state.badges.find(b=>b.member_id===m.id && b.badge===name);
+      if(have) bb.append(el("div",{class:"brow"},el("b",{text:name}),el("span",{class:"when",text:"✓ erworben am "+fmtDate(have.date)}),
+        el("button",{class:"btn ghost small",text:"Entfernen",onclick:()=>removeBadge(have)})));
+      else if(def){
+        if(isStaff(m) && def.group==="Leistungsspange") return;
+        const st=badgeStatus(m,def,Ynow);
+        const inp=el("input",{type:"date","aria-label":name+" erworben am"}); inp.value=isoToday();
+        bb.append(el("div",{class:"brow"},el("b",{text:name}),
+          el("span",{class:"bstat"+(st.state==="ok"?" ok":""),text: st.state==="ok"? "möglich – "+st.text : st.text}),inp,
+          el("button",{class:"btn ghost small",text:"Eintragen",onclick:()=>addBadge(m,name,inp.value)}))); }
+    });
+    // Ausrüstung
+    const eb=$("mdEquip"); eb.textContent="";
+    const all=equipOf(m,true), cur=all.filter(e=>!e.returned), ret=all.filter(e=>e.returned);
+    if(!cur.length) eb.append(el("div",{class:"hint",style:"margin:0",text: inactive? "Alles zurückgegeben." : "Noch nichts ausgegeben."}));
+    cur.forEach(e=>eb.append(el("div",{class:"eqrow"},
+      el("div",{class:"t"},el("b",{text:e.item+(e.size?" · Gr. "+e.size:"")}),el("span",{text:(e.note?e.note+" · ":"")+"ausgegeben am "+fmtDate(e.issued)})),
+      el("button",{class:"btn ghost small",text:"Zurückgegeben",onclick:()=>returnEquip(e)}),
+      el("button",{class:"btn ghost small",text:"✕",title:"Eintrag löschen","aria-label":"Eintrag löschen",onclick:()=>deleteEquip(e)}))));
+    ret.forEach(e=>eb.append(el("div",{class:"eqrow ret"},
+      el("div",{class:"t"},el("b",{text:e.item+(e.size?" · Gr. "+e.size:"")}),el("span",{text:"zurückgegeben am "+fmtDate(e.returned)})),
+      el("button",{class:"btn ghost small",text:"✕",title:"Eintrag löschen","aria-label":"Eintrag löschen",onclick:()=>deleteEquip(e)}))));
+    $("eqAdd").disabled=state.memberExtMissing;
   }
+  /* ---------- Abzeichen-Übersicht ---------- */
+  $("toBadges").addEventListener("click",()=>{ state.azYear=state.azYear||new Date().getFullYear(); show("abzeichen"); });
+  $("azBack").addEventListener("click",()=>show("mitglieder"));
+  $("azYear").addEventListener("change",e=>{ state.azYear=Number(e.target.value); renderBadgeOverview(); });
+  function renderBadgeOverview(){
+    const Y=state.azYear||new Date().getFullYear(), now=new Date().getFullYear();
+    const sel=$("azYear"); sel.textContent=""; [now-1,now,now+1,now+2].forEach(y=>sel.append(el("option",{value:String(y),text:String(y)}))); sel.value=String(Y);
+    const youth=activeMembers().filter(m=>!isStaff(m));
+    const noBirth=youth.filter(m=>!m.birth_year);
+    $("azNote").textContent= birthColMissing()? "Für das Geburtsjahr fehlt noch das Datenbank-Update: Führe in Supabase „supabase-update-5.sql“ aus."
+      : noBirth.length? "Ohne Geburtsjahr (bitte unter Details nachtragen): "+noBirth.map(m=>m.name).join(", ") : "";
+    $("azNote").classList.toggle("hidden",!$("azNote").textContent);
+    const box=$("azBody"); box.textContent="";
+    for(const def of BADGE_DEFS){
+      const rows=youth.map(m=>({m,st:badgeStatus(m,def,Y)}));
+      const ok=rows.filter(r=>r.st.state==="ok"||r.st.state==="check"), done=rows.filter(r=>r.st.state==="done");
+      const card=el("div",{class:"card az-card"},el("h4",{text:def.key}),el("div",{class:"req",text:def.cond}));
+      if(ok.length){
+        card.append(el("div",{class:"f-lab",text:"Kommen "+Y+" in Frage ("+ok.length+")"+(def.groupSize? " – Gruppe braucht "+def.groupSize+(ok.length<def.groupSize?", ggf. mit anderer Wehr zusammenlegen":""):"")+":"}));
+        card.append(el("div",{class:"who"},...ok.map(r=>{ const sp=el("span",{class:r.st.state==="check"?"chk":"",text:r.m.name+" ("+ageIn(r.m,Y)+")"}); if(r.st.state==="check") sp.title=r.st.text; return sp; })));
+        if(ok.some(r=>r.st.state==="check")) card.append(el("div",{class:"none",text:"Gelb: Mitgliedschaft erst seit "+(Y-1)+" – bitte prüfen, ob bis zur Abnahme ein Jahr erreicht ist."}));
+        card.append(el("button",{class:"btn ghost small",style:"margin-bottom:10px",text: ok.length===1? "Rückmeldeliste anlegen (1 Person)" : "Rückmeldeliste für diese "+ok.length+" anlegen",onclick:()=>makeBadgeList(def,Y,ok.map(r=>r.m.id))}));
+      } else card.append(el("div",{class:"none",text:"Im Jahr "+Y+" kommt niemand in Frage"+(noBirth.length?" (Geburtsjahre fehlen teilweise)":"")+"."}));
+      if(done.length) card.append(el("div",{class:"none",text:"Bereits erworben: "+done.map(r=>r.m.name).join(", ")}));
+      const det=el("details",{class:"az-det"},el("summary",{text:"Aufgaben und Bedingungen"}));
+      const tasks= def.group==="Jugendspange"? def.tasks.slice(0,3).concat([["Natur/Umwelt (Trupp)",natureTopic(Y)+" ("+(Y%2===0?"gerade":"ungerade")+" Jahre, jährlich ausgelost)"]],def.tasks.slice(3)) : def.tasks;
+      det.append(el("table",null,el("tbody",null,...tasks.map(([a,b])=>el("tr",null,el("th",{text:a}),el("td",{text:b}))))));
+      if(def.group==="Leistungsspange") det.append(el("p",{class:"hint",style:"margin:8px 0 0",text:"Die zugelassenen Jahrgänge veröffentlicht die Deutsche Jugendfeuerwehr jedes Jahr. Bitte mit der aktuellen Ausschreibung abgleichen."}));
+      card.append(det);
+      box.append(card);
+    }
+  }
+  async function makeBadgeList(def,Y,ids){
+    if(!needOnline()) return;
+    if(state.listsMissing){ toast("Für Listen fehlt noch das Datenbank-Update „supabase-update-3.sql“."); return; }
+    const title=def.key+" "+Y;
+    if(!confirm("Rückmeldeliste „"+title+"“ für "+ids.length+" Jugendliche anlegen?")) return;
+    try{
+      const {data,error}=await sb.from("lists").insert({title,due:null,note:"",rsvp:true,items:[],kind:"rsvp"}).select().single(); if(error) throw error;
+      normList(data); state.lists.push(data);
+      const rows=ids.map(member_id=>({list_id:data.id,member_id,status:"open",checks:{},comment:""}));
+      const r2=await sb.from("list_entries").upsert(rows); if(r2.error) throw r2.error;
+      rows.forEach(r=>data.entries[r.member_id]=normEntry(r));
+      saveCache(); state.currentList=data.id; state.onlyOpen=false; toast("Liste angelegt."); show("liste");
+    }catch(e){ fail(e); }
+  }
+
+  const needOnline=()=>{ if(!navigator.onLine){ toast("Das geht nur mit Internetverbindung."); return false; } return true; };
+  $("mdSave").addEventListener("click",async()=>{
+    const m=curMember(); if(!m||!needOnline()) return;
+    const name=$("mdName").value.trim(); if(!name){ toast("Bitte einen Namen eintragen."); return; }
+    if(state.members.some(x=>x.id!==m.id && x.name.toLowerCase()===name.toLowerCase())){ toast("Dieser Name ist schon vergeben."); return; }
+    const by=parseBirth($("mdBirth").value); if(by===false) return;
+    const upd={name,role:$("mdRole").value,since:$("mdSince").value||null};
+    if(by!=null || m.birth_year!=null) upd.birth_year=by;
+    const {data,error}=await sb.from("members").update(upd).eq("id",m.id).select().single();
+    if(error){ fail(error); return; }
+    Object.assign(m,data); saveCache(); toast("Gespeichert."); renderMemberDetail();
+  });
+  $("mdLeave").addEventListener("click",async()=>{
+    const m=curMember(); if(!m||!needOnline()) return;
+    let body;
+    if(m.active===false){ body={active:true}; if(!state.memberExtMissing) body.left_at=null; }
+    else{
+      const eq=equipOf(m);
+      const d=prompt("Austrittsdatum (TT.MM.JJJJ)"+(eq.length? "\n\nAchtung, noch ausgegeben: "+eq.map(eqLabel).join(", "):""), fmtDate(isoToday()));
+      if(d===null) return;
+      const p=d.trim().split("."); if(p.length!==3||!p[2]){ toast("Datum bitte als TT.MM.JJJJ."); return; }
+      const iso=p[2].padStart(4,"20")+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");
+      body={active:false}; if(!state.memberExtMissing) body.left_at=iso;
+    }
+    const {data,error}=await sb.from("members").update(body).eq("id",m.id).select().single();
+    if(error){ fail(error); return; }
+    Object.assign(m,data,body); saveCache(); toast(m.active===false? m.name+" als ausgetreten markiert." : m.name+" ist wieder aktiv."); renderMemberDetail();
+  });
+  async function addBadge(m,badge,date){
+    if(!needOnline()) return;
+    if(!date){ toast("Bitte ein Datum wählen."); return; }
+    const {data,error}=await sb.from("badges").insert({member_id:m.id,badge,date}).select().single();
+    if(error){ fail(error); return; }
+    state.badges.push(data); saveCache(); toast(badge+" eingetragen."); renderMemberDetail();
+  }
+  async function removeBadge(b){
+    if(!needOnline()) return;
+    if(!confirm(b.badge+" vom "+fmtDate(b.date)+" entfernen?")) return;
+    const {error}=await sb.from("badges").delete().eq("id",b.id);
+    if(error){ fail(error,"Entfernen"); return; }
+    state.badges=state.badges.filter(x=>x.id!==b.id); saveCache(); renderMemberDetail();
+  }
+  $("eqAdd").addEventListener("click",async()=>{
+    const m=curMember(); if(!m||!needOnline()) return;
+    const item=$("eqItem").value.trim(); if(!item){ toast("Bitte das Teil angeben, z. B. Jacke."); return; }
+    const row={member_id:m.id,item,size:$("eqSize").value.trim(),note:$("eqNote").value.trim(),issued:$("eqDate").value||isoToday()};
+    const {data,error}=await sb.from("equipment").insert(row).select().single();
+    if(error){ fail(error); return; }
+    state.equipment.push(data); saveCache(); $("eqItem").value=""; $("eqSize").value=""; $("eqNote").value="";
+    toast(item+" ausgegeben."); renderMemberDetail(); $("eqItem").focus();
+  });
+  async function returnEquip(e){
+    if(!needOnline()) return;
+    const returned=isoToday();
+    const {error}=await sb.from("equipment").update({returned}).eq("id",e.id);
+    if(error){ fail(error); return; }
+    e.returned=returned; saveCache(); toast(e.item+" als zurückgegeben vermerkt."); renderMemberDetail();
+  }
+  async function deleteEquip(e){
+    if(!needOnline()) return;
+    if(!confirm("Eintrag „"+eqLabel(e)+"“ löschen? (Nur bei Fehleingaben – zurückgegebene Teile besser als „Zurückgegeben“ markieren.)")) return;
+    const {error}=await sb.from("equipment").delete().eq("id",e.id);
+    if(error){ fail(error,"Löschen"); return; }
+    state.equipment=state.equipment.filter(x=>x.id!==e.id); saveCache(); renderMemberDetail();
+  }
+  $("eqExcel").addEventListener("click",async()=>{
+    if(!window.ExcelJS){ toast("Die Excel-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung."); return; }
+    const rows=state.equipment.map(e=>({e,m:memberById(e.member_id)})).filter(x=>x.m)
+      .sort((a,b)=>(!!a.e.returned-!!b.e.returned)||byName(a.m,b.m)||String(a.e.issued).localeCompare(String(b.e.issued)));
+    if(!rows.length){ toast("Es ist noch keine Ausrüstung eingetragen."); return; }
+    const wb=new ExcelJS.Workbook(); wb.creator="JF Mengeringhausen"; wb.created=new Date();
+    const ws=wb.addWorksheet("Ausrüstung",{views:[{state:"frozen",ySplit:3}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    ws.getCell("A1").value="Ausgegebene Ausrüstung"; ws.getCell("A1").font={name:"Arial",size:14,bold:true,color:{argb:"FFB3261E"}};
+    ws.getCell("A2").value="Stand: "+new Date().toLocaleDateString("de-DE"); ws.getCell("A2").font={name:"Arial",size:9,italic:true,color:{argb:"FF595959"}};
+    const heads=["Name","Funktion","Status","Teil","Größe","Nr. / Notiz","Ausgegeben","Zurückgegeben"];
+    const hr=ws.getRow(3); hr.values=heads;
+    hr.eachCell(x=>{ x.font={name:"Arial",bold:true}; x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8D7D7"}}; x.border={bottom:{style:"medium",color:{argb:"FF595959"}}}; });
+    [28,16,13,16,10,22,13,15].forEach((w,i)=>ws.getColumn(i+1).width=w);
+    const thin={style:"thin",color:{argb:"FFBFBFBF"}};
+    const xd=s=>{ const d=parseDate(s); return d? new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())):""; };
+    rows.forEach(({e,m})=>{ const r=ws.addRow([m.name,ROLE_LABEL[m.role]||"",m.active===false?"ausgetreten":"aktiv",e.item,e.size||"",e.note||"",xd(e.issued),e.returned?xd(e.returned):""]);
+      r.eachCell({includeEmpty:true},(x,i)=>{ x.font={name:"Arial"}; x.border={top:thin,bottom:thin,left:thin,right:thin}; if(i>=7) x.numFmt="dd.mm.yyyy"; });
+      if(m.active===false && !e.returned) r.eachCell({includeEmpty:true},x=>x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFC7CE"}});
+      if(e.returned) r.eachCell(x=>x.font={name:"Arial",color:{argb:"FF8C8C8C"}}); });
+    ws.autoFilter={from:"A3",to:"H3"};
+    const buf=await wb.xlsx.writeBuffer();
+    downloadFile("JF_Ausruestung_"+isoToday()+".xlsx",buf,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  });
 
   /* ---------- Auswertung ---------- */
   function computeYear(){
@@ -1632,6 +2078,109 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     ct.append(cb);
   }
 
+  /* ---------- Jahresbericht ---------- */
+  function buildReport(){
+    const Y=state.year, today=isoToday(), thisYear=Y===new Date().getFullYear();
+    const end= Y<new Date().getFullYear()? Y+"-12-31" : today, endTxt=fmtDate(end);
+    const r=computeYear(), B=[];  // Blöcke: {h},{h2},{p},{ul:[]}
+    const inYear=d=>d && String(d).slice(0,4)===String(Y) && String(d)<=end;
+    const memberAt=m=>(!m.since || m.since<=end) && (m.left_at? m.left_at>end : m.active!==false);
+    const atEnd=state.members.filter(memberAt);
+    const youth=atEnd.filter(m=>!isStaff(m)), betr=atEnd.filter(m=>m.role==="betreuer"), warte=atEnd.filter(m=>m.role==="jugendwart");
+    const joins=state.members.filter(m=>inYear(m.since)).sort(byName), leaves=state.members.filter(m=>inYear(m.left_at)).sort(byName);
+    B.push({h:"Jahresbericht "+Y+" – Jugendfeuerwehr Mengeringhausen"});
+    B.push({p:"Zeitraum: 01.01."+Y+" bis "+endTxt+(thisYear?" (Jahr noch nicht abgeschlossen)":"")+"."});
+
+    B.push({h2:"Mitglieder"});
+    const team=[]; if(warte.length) team.push(plural(warte.length,"Jugendwart/in","Jugendwartinnen und Jugendwarten")); if(betr.length) team.push(plural(betr.length,"Betreuer/in","Betreuerinnen und Betreuern"));
+    B.push({p:"Zum "+endTxt+" gehörten der Jugendfeuerwehr "+plural(youth.length,"Jugendliche/r","Jugendliche")+" an."+(team.length?" Betreut wurden sie von "+team.join(" und ")+".":"")});
+    B.push({p: joins.length? plural(joins.length,"Neuaufnahme","Neuaufnahmen")+" im Jahr "+Y+": "+joins.map(m=>m.name).join(", ")+"." : "Im Jahr "+Y+" gab es keine Neuaufnahmen (bzw. kein Eintrittsdatum hinterlegt)."});
+    B.push({p: leaves.length? plural(leaves.length,"Austritt","Austritte")+": "+leaves.map(m=>m.name).join(", ")+"." : "Austritte: keine."});
+
+    B.push({h2:"Dienste"});
+    const yq=r.youth.filter(p=>p.possible>0), sumX=yq.reduce((a,p)=>a+p.xR,0), sumP=yq.reduce((a,p)=>a+p.possible,0);
+    B.push({p:"Es fanden "+plural(r.regs.length,"Übungsdienst","Übungsdienste")+" und "+plural(r.sps.length,"Sonderdienst","Sonderdienste")+" statt."
+      +(r.avg!=null? " Im Durchschnitt nahmen "+nf1.format(Math.round(r.avg*10)/10)+" Jugendliche an einem Übungsdienst teil" + (sumP? ", die Anwesenheitsquote lag bei "+Math.round(sumX/sumP*100)+" %." : ".") : "")});
+    if(r.sps.length){
+      B.push({h3:"Sonderdienste und Veranstaltungen"});
+      B.push({ul:r.sps.map(s=>{ const c=counts(s,false), b=counts(s,true);
+        return fmtDate(s.date)+" – "+(s.title||s.category||"Sonderdienst")+(s.category&&s.title&&s.title.indexOf(s.category)<0?" ("+s.category+")":"")+": "+c.x+" Jugendliche"+(b.x?", "+b.x+" Betreuer":""); })});
+    }
+
+    B.push({h2:"Geleistete Stunden"});
+    const staffDienst=r.staff.reduce((a,p)=>a+p.hR+p.hS,0), staffExtra=r.staff.reduce((a,p)=>a+p.hX,0);
+    B.push({ul:[
+      "Jugendliche: "+nf1.format(r.hJ)+" Stunden",
+      "Betreuer und Jugendwarte bei Diensten: "+nf1.format(staffDienst)+" Stunden",
+      "Betreuer und Jugendwarte zusätzlich (Vorbereitung, Lehrgänge, Besprechungen): "+nf1.format(staffExtra)+" Stunden",
+      "Insgesamt: "+nf1.format(r.hJ+staffDienst+staffExtra)+" Stunden" ]});
+
+    const bY=state.badges.filter(b=>inYear(b.date));
+    if(bY.length){
+      B.push({h2:"Abzeichen"});
+      [...new Set(BADGES.concat(bY.map(b=>b.badge)))].forEach(name=>{ const l=bY.filter(b=>b.badge===name).map(b=>memberById(b.member_id)).filter(Boolean).sort(byName);
+        if(l.length) B.push({p:name+" ("+l.length+"): "+l.map(m=>m.name).join(", ")+"."}); });
+    }
+
+    const hon=honorsOf(r);
+    if(hon.top.length){
+      B.push({h2:"Beste Anwesenheit"});
+      B.push({ul:[1,2,3].map(rank=>{ const at=hon.top.filter(o=>o.rank===rank); if(!at.length) return null;
+        return rank+". Platz: "+at.map(o=>o.p.m.name).join(", ")+" ("+Math.round(at[0].q*100)+" %)"; }).filter(Boolean)});
+    }
+
+    const notes=state.services.filter(x=>yearOf(x)===Y && String(x.date)<=end && String(x.note||"").trim()).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    if(notes.length){
+      B.push({h2:"Rückblick aus den Dienstnotizen"});
+      B.push({ul:notes.map(x=>fmtDate(x.date)+" – "+(x.title||kindLabel(x))+": "+String(x.note).trim().replace(/\s*\n+\s*/g,"; "))});
+    }
+
+    B.push({h2:"Dank"});
+    B.push({p:"Ein herzliches Dankeschön an alle Betreuerinnen und Betreuer für ihren ehrenamtlichen Einsatz, an die Eltern für ihre Unterstützung und an die Einsatzabteilung für die gute Zusammenarbeit."});
+    return B;
+  }
+  function renderReport(){
+    const box=$("rbBody"); box.textContent="";
+    for(const b of buildReport()){
+      if(b.h) box.append(el("h3",{text:b.h}));
+      else if(b.h2) box.append(el("h4",{text:b.h2}));
+      else if(b.h3) box.append(el("p",{},el("b",{text:b.h3})));
+      else if(b.p) box.append(el("p",{text:b.p}));
+      else if(b.ul) box.append(el("ul",null,...b.ul.map(t=>el("li",{text:t}))));
+    }
+  }
+  function reportText(){
+    return buildReport().map(b=> b.h? b.h+"\n"+"=".repeat(Math.min(60,b.h.length)) : b.h2? "\n"+b.h2.toUpperCase() : b.h3? b.h3+":" : b.p? b.p : b.ul.map(t=>"– "+t).join("\n")).join("\n");
+  }
+  $("toReport").addEventListener("click",()=>show("bericht"));
+  $("rbBack").addEventListener("click",()=>show("auswertung"));
+  $("rbCopy").addEventListener("click",async()=>{
+    const t=reportText();
+    try{ await navigator.clipboard.writeText(t); toast("Jahresbericht kopiert."); }
+    catch(_){ prompt("Zum Kopieren markieren:",t.replace(/\n+/g,"  ")); }
+  });
+  function loadScript(src){ return new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=res; sc.onerror=()=>rej(new Error("Laden fehlgeschlagen")); document.head.append(sc); }); }
+  $("rbWord").addEventListener("click",async()=>{
+    try{
+      if(!window.docx){ toast("Word-Erstellung wird geladen …"); await loadScript("https://cdn.jsdelivr.net/npm/docx@9.0.2/build/index.umd.js"); }
+      const D=window.docx, kids=[];
+      const run=(t,o)=>new D.TextRun({text:t,font:"Arial",size:22,...(o||{})});
+      for(const b of buildReport()){
+        if(b.h) kids.push(new D.Paragraph({children:[run(b.h,{bold:true,size:32,color:"B3261E"})],spacing:{after:120}}));
+        else if(b.h2) kids.push(new D.Paragraph({children:[run(b.h2,{bold:true,size:26})],spacing:{before:280,after:80}}));
+        else if(b.h3) kids.push(new D.Paragraph({children:[run(b.h3,{bold:true})],spacing:{before:120,after:40}}));
+        else if(b.p) kids.push(new D.Paragraph({children:[run(b.p)],spacing:{after:100}}));
+        else if(b.ul) b.ul.forEach(t=>kids.push(new D.Paragraph({children:[run(t)],bullet:{level:0},spacing:{after:40}})));
+      }
+      const doc=new D.Document({creator:"JF Mengeringhausen",title:"Jahresbericht "+state.year,
+        styles:{default:{document:{run:{font:"Arial",size:22}}}},
+        sections:[{properties:{page:{margin:{top:1134,bottom:1134,left:1134,right:1134}}},children:kids}]});
+      const blob=await D.Packer.toBlob(doc);
+      downloadFile("Jahresbericht_JF_Mengeringhausen_"+state.year+".docx",blob,"application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      toast("Word-Datei erstellt.");
+    }catch(e){ console.error(e); toast("Die Word-Datei konnte nicht erstellt werden. Prüfe die Internetverbindung oder nutze „Text kopieren“."); }
+  });
+
   function render(){
     if(state.view==="login") return;
     fillYears();
@@ -1641,6 +2190,9 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     else if(state.view==="listen") renderLists();
     else if(state.view==="liste") renderListDetail();
     else if(state.view==="listedit") renderLeWho();
+    else if(state.view==="mitglied") renderMemberDetail();
+    else if(state.view==="abzeichen") renderBadgeOverview();
+    else if(state.view==="bericht") renderReport();
     else if(state.view==="mitglieder") renderMembers();
     else if(state.view==="auswertung") renderEval();
   }
@@ -1720,7 +2272,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     const services=state.services.map(({att,...rest})=>rest);
     const lists=state.lists.map(({entries,...rest})=>rest), list_entries=[];
     state.lists.forEach(l=>{ for(const mid in l.entries){ const e=l.entries[mid]; list_entries.push({list_id:l.id,member_id:mid,status:e.status,checks:e.checks,comment:e.comment||""}); } });
-    const data={app:"jf-anwesenheit",version:3,exported:new Date().toISOString(),members:state.members,services,attendance,extra_hours:state.extra,lists,list_entries};
+    const data={app:"jf-anwesenheit",version:4,exported:new Date().toISOString(),members:state.members,services,attendance,extra_hours:state.extra,lists,list_entries,badges:state.badges,equipment:state.equipment};
     downloadFile("JF_Anwesenheit_Sicherung_"+isoToday()+".json",JSON.stringify(data,null,1),"application/json");
     lsSet(LS.backup,Date.now()); $("backupNote").classList.add("hidden"); if(state.view==="mitglieder") renderMembers();
   });
@@ -1737,6 +2289,8 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       await chunk("services",d.services,"id");
       await chunk("attendance",d.attendance||[],"service_id,member_id");
       if(Array.isArray(d.extra_hours)&&d.extra_hours.length) await chunk("extra_hours",d.extra_hours,"id");
+      if(Array.isArray(d.badges)&&d.badges.length) await chunk("badges",d.badges,"id");
+      if(Array.isArray(d.equipment)&&d.equipment.length) await chunk("equipment",d.equipment,"id");
       if(Array.isArray(d.lists)&&d.lists.length) await chunk("lists",d.lists,"id");
       if(Array.isArray(d.list_entries)&&d.list_entries.length) await chunk("list_entries",d.list_entries,"list_id,member_id");
       toast("Sicherung eingespielt."); await loadAll();
@@ -1777,7 +2331,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     sb.auth.onAuthStateChange((event,session)=>{
       const wasIn=!!state.user; state.user=session?.user||null;
       if(state.user && !wasIn){ loadCache(); show("dienste"); setTimeout(()=>loadAll(),0); }
-      else if(!state.user){ state.members=[]; state.services=[]; state.extra=[]; state.lists=[]; note(null); $("backupNote").classList.add("hidden"); updateOffline(); show("login"); }
+      else if(!state.user){ state.members=[]; state.services=[]; state.extra=[]; state.lists=[]; state.badges=[]; state.equipment=[]; note(null); $("backupNote").classList.add("hidden"); updateOffline(); show("login"); }
     });
   }
   start();
