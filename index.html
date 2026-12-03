@@ -53,9 +53,17 @@ header.top{position:sticky; top:env(safe-area-inset-top,0px); z-index:5; backgro
 header.top h1{font-size:24px; line-height:1.1}
 header.top .sub{font-size:14px; opacity:.85}
 header.top .right{display:flex; gap:8px; align-items:center}
-@media (max-width:420px){ header.top h1{font-size:20px} header.top .sub{display:none} header.top{padding:12px 12px 10px} }
 header.top select, header.top .hbtn{background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); color:#fff; border-radius:8px; padding:5px 9px; font-weight:600}
 header.top select option{color:#000}
+header.top > div:first-child{min-width:0}
+header.top .right{flex:none}
+@media (max-width:420px){
+  header.top{padding:10px 12px; gap:8px}
+  header.top h1{font-size:18px; line-height:1.05}
+  header.top .sub{display:none}
+  header.top .right{gap:6px}
+  header.top select, header.top .hbtn{padding:4px 7px; font-size:14px}
+}
 
 .offline{background:var(--navy); color:var(--bg); text-align:center; font-size:14px; padding:6px 12px}
 
@@ -65,7 +73,7 @@ main{max-width:980px; margin:0 auto; padding:16px 14px 110px}
 .hidden{display:none !important}
 
 nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--surface); border-top:1px solid var(--line);
-  display:grid; grid-template-columns:repeat(3,1fr); padding-bottom:env(safe-area-inset-bottom,0px)}
+  display:grid; grid-template-columns:repeat(4,1fr); padding-bottom:env(safe-area-inset-bottom,0px)}
 nav.tabs button{background:none; border:0; padding:12px 4px 14px; font-family:"Barlow Condensed",Arial,sans-serif; font-weight:700; font-size:18px; color:var(--muted); border-top:3px solid transparent}
 nav.tabs button[aria-selected="true"]{color:var(--red); border-top-color:var(--red)}
 @media (min-width:900px){
@@ -158,6 +166,21 @@ label.f textarea{min-height:110px; resize:vertical; line-height:1.4}
 .chip{border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:20px; padding:8px 14px; font-weight:600; font-size:15px}
 .chip[aria-pressed="true"]{background:var(--navy); color:var(--bg); border-color:var(--navy)}
 .chip[aria-pressed="true"]::before{content:"✓ "}
+.lcard{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+.lcard .title{font-weight:600; font-size:17px}
+.lcard .meta{font-size:14px; color:var(--muted); margin:3px 0 8px}
+.lcard .progress{margin:0 0 4px}
+.lcard.closed{opacity:.65}
+.tag.rs{background:var(--special-bg); color:var(--special)}
+.tag.co{background:var(--bg); color:var(--ink); border:1px solid var(--line)}
+.over{color:var(--bad); font-weight:600}
+.lbtns{display:flex; gap:6px; flex:none}
+.lbtns button{height:44px; padding:0 12px; border-radius:9px; border:1px solid var(--line); background:var(--bg); font-weight:600; color:var(--muted); font-size:15px}
+.lbtns button[data-v="yes"][aria-pressed="true"], .lbtns button[data-v="done"][aria-pressed="true"]{background:var(--ok-bg); color:var(--ok); border-color:var(--ok)}
+.lbtns button[data-v="no"][aria-pressed="true"]{background:var(--bad-bg); color:var(--bad); border-color:var(--bad)}
+.lbtns .nb{width:44px; padding:0; font-size:18px}
+.person .name small{display:block; font-weight:400; font-size:13px; color:var(--muted); white-space:normal}
+.member .openitems{display:block; font-weight:400; font-size:13px; color:var(--warn)}
 .xrow{display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line)}
 .xrow:last-child{border-bottom:0}
 .xrow .d{width:84px; flex:none; color:var(--muted); font-size:14px}
@@ -226,6 +249,7 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
 
 <nav class="tabs hidden" role="tablist" id="tabs">
   <button role="tab" data-tab="dienste" aria-selected="true">Dienste</button>
+  <button role="tab" data-tab="listen" aria-selected="false">Listen</button>
   <button role="tab" data-tab="mitglieder" aria-selected="false">Mitglieder</button>
   <button role="tab" data-tab="auswertung" aria-selected="false">Auswertung</button>
 </nav>
@@ -366,6 +390,87 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
     <div class="card" id="zList"></div>
   </section>
 
+  <!-- LISTEN -->
+  <section id="view-listen" class="hidden">
+    <div class="section-head">
+      <h2>Listen</h2>
+      <button class="btn" id="newListBtn">Neue Liste</button>
+    </div>
+    <p class="hint" style="margin-top:0">Rückmeldungen zu Veranstaltungen und Unterlagen, die noch abgegeben werden müssen.</p>
+    <div id="listsMissing" class="note hidden">Für Listen fehlt noch das Datenbank-Update. Führe in Supabase einmal das Skript „supabase-update-3.sql“ aus.</div>
+    <div id="listOverview" class="svcgrid"></div>
+  </section>
+
+  <!-- LISTE ANLEGEN / BEARBEITEN -->
+  <section id="view-listedit" class="hidden">
+    <div class="section-head">
+      <h2 id="leTitle">Neue Liste</h2>
+      <button class="btn ghost small" id="leCancel">Abbrechen</button>
+    </div>
+    <div class="card narrow">
+      <div class="seg" role="group" aria-label="Art der Liste">
+        <button type="button" id="leRsvp" aria-pressed="true">Rückmeldung</button>
+        <button type="button" id="leCollect" aria-pressed="false">Abgabe</button>
+      </div>
+      <p class="hint" id="leKindHint" style="margin-top:-6px"></p>
+      <label class="f">Titel
+        <input id="leName" list="listTitles" autocomplete="off" placeholder="z. B. Anmeldung Kreiszeltlager">
+        <datalist id="listTitles">
+          <option value="Anmeldung Zeltlager"><option value="Teilnahme Ausflug"><option value="Teilnahme Wettbewerb"><option value="Teilnahme Jugendflamme">
+          <option value="Neumeldung Jugendfeuerwehr"><option value="Passbild"><option value="Einverständniserklärung Eltern"><option value="Foto-Einverständnis">
+          <option value="Mitgliedsbeitrag"><option value="Kleidergröße Schutzkleidung">
+        </datalist>
+      </label>
+      <label class="f">Rückgabe bis (optional) <input id="leDue" type="date"></label>
+      <label class="f">Hinweis (optional) <input id="leNote" autocomplete="off" placeholder="z. B. Teilnehmerbeitrag 25 €, Unterschrift der Eltern"></label>
+      <div id="leWhoWrap">
+        <div style="font-size:14px;color:var(--muted);margin-bottom:6px">Für wen?</div>
+        <div class="chips" id="leWho" role="group" aria-label="Für wen"></div>
+        <div class="chips" id="lePick" style="margin-top:12px"></div>
+      </div>
+      <div class="row spread" style="margin-top:16px">
+        <button class="btn ghost small" id="leDelete">Liste löschen</button>
+        <button class="btn" id="leSave">Liste anlegen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LISTE -->
+  <section id="view-liste" class="hidden">
+    <div class="row spread" style="margin-bottom:10px">
+      <button class="btn ghost small" id="lBack">Zurück</button>
+      <button class="btn ghost small" id="lEdit">Bearbeiten</button>
+    </div>
+    <div class="anw-head">
+      <h2 id="lTitle"></h2>
+      <div class="meta" id="lMeta"></div>
+    </div>
+    <div class="anw-sticky">
+      <div class="progress" aria-hidden="true"><i id="lBar"></i></div>
+      <div class="progress-label" id="lProg"></div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="chip" id="lOnlyOpen" aria-pressed="false">Nur offene</button>
+        <button type="button" class="btn ghost small" id="lCopy">Offene kopieren</button>
+      </div>
+    </div>
+    <div id="lPeople" class="people"></div>
+    <h3 class="sub-h">Weitere Aktionen</h3>
+    <div class="card narrow">
+      <div class="row" style="margin-bottom:10px">
+        <select id="lAddSel" class="rolesel" style="flex:1;min-width:160px" aria-label="Person hinzufügen"></select>
+        <button class="btn ghost small" id="lAdd">Hinzufügen</button>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <select id="lRemSel" class="rolesel" style="flex:1;min-width:160px" aria-label="Person entfernen"></select>
+        <button class="btn ghost small" id="lRem">Entfernen</button>
+      </div>
+      <div class="row">
+        <button class="btn small" id="lExcel">Als Excel herunterladen</button>
+        <button class="btn ghost small" id="lClose">Liste abschließen</button>
+      </div>
+    </div>
+  </section>
+
   <!-- MITGLIEDER -->
   <section id="view-mitglieder" class="hidden">
     <div class="section-head"><h2>Mitglieder</h2></div>
@@ -461,7 +566,8 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
 (function(){
   "use strict";
   const $ = id => document.getElementById(id);
-  const state = { members:[], services:[], extra:[], extraMissing:false, year:new Date().getFullYear(), view:"dienste",
+  const state = { members:[], services:[], extra:[], extraMissing:false, lists:[], listsMissing:false,
+                  currentList:null, editingList:null, listKind:"rsvp", listWho:"jugend", listPick:new Set(), onlyOpen:false, showClosed:false, year:new Date().getFullYear(), view:"dienste",
                   currentId:null, editingId:null, kind:"regular", user:null, backTo:"dienste", showAllUpcoming:false };
   const WEEKDAYS=["So","Mo","Di","Mi","Do","Fr","Sa"];
   const MONTHS=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
@@ -521,12 +627,13 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   }
 
   /* ---------- Offline: Warteschlange & Zwischenspeicher ---------- */
-  const opKey=op=>op.t==="att"? "a|"+op.service_id+"|"+op.member_id : "n|"+op.id;
+  const opKey=op=>op.t==="att"? "a|"+op.service_id+"|"+op.member_id : op.t==="le"? "l|"+op.list_id+"|"+op.member_id : "n|"+op.id;
   const isNetErr=e=>!navigator.onLine || /fetch|network|load failed|timed? ?out/i.test(String(e&&(e.message||e))||"");
   function queue(){ return lsGet(LS.queue,[]); }
   function setQueue(q){ lsSet(LS.queue,q); updateOffline(); }
   function enqueue(op){ setQueue(queue().filter(o=>opKey(o)!==opKey(op)).concat([op])); }
   function runOp(op){
+    if(op.t==="le") return sb.from("list_entries").upsert({list_id:op.list_id,member_id:op.member_id,status:op.status,comment:op.comment||"",updated_at:new Date().toISOString()});
     if(op.t==="att") return op.status? sb.from("attendance").upsert({service_id:op.service_id,member_id:op.member_id,status:op.status})
                                      : sb.from("attendance").delete().eq("service_id",op.service_id).eq("member_id",op.member_id);
     return sb.from("services").update({note:op.note}).eq("id",op.id);
@@ -557,13 +664,14 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   }
   function applyQueue(){
     for(const op of queue()){
+      if(op.t==="le"){ const l=state.lists.find(x=>x.id===op.list_id); if(l) l.entries[op.member_id]={status:op.status,comment:op.comment||""}; continue; }
       if(op.t==="att"){ const s=state.services.find(x=>x.id===op.service_id); if(!s) continue; if(op.status) s.att[op.member_id]=op.status; else delete s.att[op.member_id]; }
       else { const s=state.services.find(x=>x.id===op.id); if(s) s.note=op.note; }
     }
   }
-  function saveCache(){ if(state.user) lsSet(LS.cache,{user:state.user.email,members:state.members,services:state.services,extra:state.extra,ts:Date.now()}); }
+  function saveCache(){ if(state.user) lsSet(LS.cache,{user:state.user.email,members:state.members,services:state.services,extra:state.extra,lists:state.lists,ts:Date.now()}); }
   function loadCache(){ const c=lsGet(LS.cache,null); if(!c||!state.user||c.user!==state.user.email) return false;
-    state.members=c.members||[]; state.services=c.services||[]; state.extra=c.extra||[]; applyQueue(); return c.ts; }
+    state.members=c.members||[]; state.services=c.services||[]; state.extra=c.extra||[]; state.lists=c.lists||[]; applyQueue(); return c.ts; }
   function updateOffline(){
     const n=queue().length, off=!navigator.onLine, b=$("offlineBar");
     if(!state.user||(!off&&!n)){ b.classList.add("hidden"); return; }
@@ -596,9 +704,16 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       const [m,s,a]=await Promise.all([fetchAll("members"),fetchAll("services"),fetchAll("attendance")]);
       let x=[]; state.extraMissing=false;
       try{ x=await fetchAll("extra_hours"); }catch(e){ console.warn(e); state.extraMissing=true; }
+      let L=[]; state.listsMissing=false;
+      try{
+        const [l1,e1]=await Promise.all([fetchAll("lists"),fetchAll("list_entries")]);
+        const lm={}; l1.forEach(l=>{ l.entries={}; lm[l.id]=l; });
+        e1.forEach(r=>{ if(lm[r.list_id]) lm[r.list_id].entries[r.member_id]={status:r.status,comment:r.comment||""}; });
+        L=l1;
+      }catch(e){ console.warn(e); state.listsMissing=true; }
       const map={}; s.forEach(r=>{ r.att={}; if(r.note==null) r.note=""; map[r.id]=r; });
       a.forEach(r=>{ if(map[r.service_id]) map[r.service_id].att[r.member_id]=r.status; });
-      state.members=m; state.services=s; state.extra=x;
+      state.members=m; state.services=s; state.extra=x; state.lists=L;
       applyQueue(); saveCache();
       const {data:b}=await sb.from("betreuer").select("email");
       if(!b||!b.length) note("Dein Konto ist noch nicht als Betreuer freigeschaltet. Trag deine E-Mail-Adresse in Supabase in die Tabelle „betreuer“ ein.");
@@ -626,7 +741,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   $("backupNow").addEventListener("click",()=>$("backupBtn").click());
 
   /* ---------- Navigation ---------- */
-  const VIEWS=["login","dienste","edit","anw","zusatz","mitglieder","auswertung"];
+  const VIEWS=["login","dienste","edit","anw","zusatz","listen","liste","listedit","mitglieder","auswertung"];
   function setStickTop(){
     const h=document.querySelector("header.top").offsetHeight, nav=$("tabs");
     const extra=(!nav.classList.contains("hidden") && getComputedStyle(nav).position==="sticky")? nav.offsetHeight:0;
@@ -639,13 +754,13 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     for(const v of VIEWS) $("view-"+v).classList.toggle("hidden",v!==view);
     const loggedIn=view!=="login";
     for(const id of ["tabs","yearSel","refreshBtn","logoutTop"]) $(id).classList.toggle("hidden",!loggedIn);
-    const tab=(view==="edit"||view==="anw")?"dienste":view==="zusatz"?state.backTo:view;
+    const tab=(view==="edit"||view==="anw")?"dienste":(view==="liste"||view==="listedit")?"listen":view==="zusatz"?state.backTo:view;
     document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
     setStickTop(); render(); window.scrollTo(0,0);
   }
   document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
   $("refreshBtn").addEventListener("click",()=>loadAll());
-  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && state.user && state.view!=="edit" && state.view!=="anw") loadAll(true); });
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && state.user && state.view!=="edit" && state.view!=="anw" && state.view!=="listedit") loadAll(true); });
 
   function fillYears(){
     const ys=new Set([new Date().getFullYear(),state.year]);
@@ -898,6 +1013,233 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     state.extra=state.extra.filter(e=>!ids.includes(e.id)); saveCache(); render();
   }
 
+  /* ---------- Listen ---------- */
+  const LKIND={rsvp:"Rückmeldung",collect:"Abgabe"};
+  const LSTATUS={open:"offen",yes:"Zusage",no:"Absage",done:"abgegeben"};
+  const curList=()=>state.lists.find(x=>x.id===state.currentList);
+  function listPeople(l){
+    return state.members.filter(m=>l.entries[m.id] && (m.active!==false || l.entries[m.id].status!=="open"))
+      .sort((a,b)=>(isStaff(a)-isStaff(b))||byName(a,b));
+  }
+  function listStats(l){ const c={open:0,yes:0,no:0,done:0,total:0}; listPeople(l).forEach(m=>{ c.total++; c[l.entries[m.id].status]++; }); return c; }
+  function listProgressText(l,c){
+    return l.kind==="rsvp"? c.yes+(c.yes===1?" Zusage":" Zusagen")+" · "+c.no+(c.no===1?" Absage":" Absagen")+" · "+c.open+" offen"
+                          : c.done+" von "+c.total+" abgegeben · "+c.open+" offen";
+  }
+  function dueInfo(l,c){
+    if(!l.due) return null;
+    const over=String(l.due)<isoToday() && c.open>0 && !l.closed;
+    return {text:"bis "+fmtShort(l.due)+(over?" · überfällig":""),over};
+  }
+  const pctDone=c=>c.total? Math.round((c.total-c.open)/c.total*100):0;
+
+  function listCard(l){
+    const c=listStats(l), d=dueInfo(l,c);
+    const meta=el("div",{class:"meta"},el("span",{class:"tag "+(l.kind==="rsvp"?"rs":"co"),text:LKIND[l.kind]}));
+    if(d) meta.append(el("span",{class:d.over?"over":"",text:d.text}));
+    if(l.closed) meta.append(el("span",{text:(d?" · ":"")+"abgeschlossen"}));
+    return el("button",{class:"lcard"+(l.closed?" closed":""),onclick:()=>openList(l.id)},
+      el("div",{class:"title",text:l.title}), meta,
+      el("div",{class:"progress"},el("i",{style:"width:"+pctDone(c)+"%"})),
+      el("div",{class:"counts",text:listProgressText(l,c)}));
+  }
+  function renderLists(){
+    $("listsMissing").classList.toggle("hidden",!state.listsMissing);
+    $("newListBtn").disabled=state.listsMissing;
+    const box=$("listOverview"); box.textContent="";
+    const byDue=(a,b)=>(a.due?0:1)-(b.due?0:1)||String(a.due||"").localeCompare(String(b.due||""))||String(b.created_at||"").localeCompare(String(a.created_at||""));
+    const open=state.lists.filter(l=>!l.closed).sort(byDue);
+    const closed=state.lists.filter(l=>l.closed).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+    if(!open.length) box.append(el("div",{class:"empty",text: state.lists.length? "Keine offenen Listen." : "Noch keine Listen. Leg z. B. eine Rückmeldung für das Zeltlager oder eine Abgabe-Liste für Passbilder an."}));
+    open.forEach(l=>box.append(listCard(l)));
+    if(closed.length){
+      box.append(el("button",{class:"btn ghost small",style:"grid-column:1/-1;justify-self:start;margin-top:6px",
+        text: state.showClosed? "Abgeschlossene ausblenden" : "Abgeschlossene anzeigen ("+closed.length+")",
+        onclick:()=>{ state.showClosed=!state.showClosed; renderLists(); }}));
+      if(state.showClosed) closed.forEach(l=>box.append(listCard(l)));
+    }
+  }
+
+  function openList(id){ state.currentList=id; state.onlyOpen=false; show("liste"); }
+  function renderListDetail(){
+    const l=curList(); if(!l){ show("listen"); return; }
+    const c=listStats(l), d=dueInfo(l,c);
+    $("lTitle").textContent=l.title;
+    $("lMeta").textContent=[LKIND[l.kind], d&&d.text, l.note, l.closed&&"abgeschlossen"].filter(Boolean).join(" · ");
+    $("lBar").style.width=pctDone(c)+"%";
+    $("lProg").textContent=listProgressText(l,c);
+    $("lOnlyOpen").setAttribute("aria-pressed",String(state.onlyOpen));
+    $("lCopy").disabled=!c.open;
+    const box=$("lPeople"); box.textContent="";
+    let people=listPeople(l); if(state.onlyOpen) people=people.filter(m=>l.entries[m.id].status==="open");
+    if(!people.length) box.append(el("div",{class:"empty",text: state.onlyOpen? "Nichts mehr offen." : "Noch niemand in dieser Liste. Unten Personen hinzufügen."}));
+    const groups=[["Jugendliche",people.filter(m=>!isStaff(m))],["Betreuer & Jugendwarte",people.filter(isStaff)]];
+    const both=groups.every(g=>g[1].length);
+    const opts= l.kind==="rsvp"? [["yes","Zusage","Zusage"],["no","Absage","Absage"]] : [["done","Abgegeben","✓ Abgegeben"]];
+    for(const [title,list] of groups){
+      if(!list.length) continue;
+      if(both) box.append(el("div",{class:"group-title",text:title}));
+      for(const m of list){
+        const e=l.entries[m.id];
+        const nm=el("div",{class:"name",text:m.name});
+        if(m.active===false) nm.append(el("span",{class:"rtag",text:"ausgetreten"}));
+        if(e.comment) nm.append(el("small",{text:e.comment}));
+        const btns=el("div",{class:"lbtns"});
+        opts.forEach(([v,lab,txt])=>btns.append(el("button",{"data-v":v,"aria-pressed":String(e.status===v),"aria-label":m.name+": "+lab,text:txt,
+          onclick:()=>setEntry(l,m.id,e.status===v?"open":v,e.comment)})));
+        btns.append(el("button",{class:"nb",title:"Notiz","aria-label":"Notiz zu "+m.name,text:"✎",onclick:()=>{
+          const t=prompt("Notiz zu "+m.name+" (z. B. „kommt erst Samstag“, „Gr. 152“)",e.comment||"");
+          if(t!==null) setEntry(l,m.id,e.status,t.trim()); }}));
+        box.append(el("div",{class:"person"+(e.status==="open"?" open":"")},nm,btns));
+      }
+    }
+    const notIn=activeMembers().filter(m=>!l.entries[m.id]), notInYouth=notIn.filter(m=>!isStaff(m));
+    const addSel=$("lAddSel"); addSel.textContent="";
+    addSel.append(el("option",{value:"",text: notIn.length? "Person hinzufügen …" : "Alle Mitglieder sind in der Liste"}));
+    if(notInYouth.length>1) addSel.append(el("option",{value:"*jugend",text:"Alle fehlenden Jugendlichen ("+notInYouth.length+")"}));
+    notIn.forEach(m=>addSel.append(el("option",{value:m.id,text:m.name})));
+    $("lAdd").disabled=!notIn.length;
+    const inL=listPeople(l), remSel=$("lRemSel"); remSel.textContent="";
+    remSel.append(el("option",{value:"",text:"Person aus der Liste entfernen …"}));
+    inL.forEach(m=>remSel.append(el("option",{value:m.id,text:m.name})));
+    $("lRem").disabled=!inL.length;
+    $("lClose").textContent=l.closed? "Wieder öffnen" : "Liste abschließen";
+  }
+  async function setEntry(l,memberId,status,comment){
+    const prev=l.entries[memberId]; l.entries[memberId]={status,comment:comment||""};
+    renderListDetail();
+    const ok=await write({t:"le",list_id:l.id,member_id:memberId,status,comment:comment||""});
+    if(!ok){ l.entries[memberId]=prev; renderListDetail(); }
+  }
+  $("lBack").addEventListener("click",()=>show("listen"));
+  $("lOnlyOpen").addEventListener("click",()=>{ state.onlyOpen=!state.onlyOpen; renderListDetail(); });
+  $("lCopy").addEventListener("click",async()=>{
+    const l=curList(); if(!l) return;
+    const names=listPeople(l).filter(m=>l.entries[m.id].status==="open").map(m=>"- "+m.name);
+    const txt=(l.kind==="rsvp"?"Noch keine Rückmeldung":"Noch nicht abgegeben")+" – "+l.title+(l.due?" (bis "+fmtDate(l.due)+")":"")+":\n"+names.join("\n");
+    try{ await navigator.clipboard.writeText(txt); toast(names.length+(names.length===1?" Name":" Namen")+" kopiert, z. B. für die Eltern-Gruppe."); }
+    catch(_){ prompt("Zum Kopieren markieren:",txt.replace(/\n/g,"  ")); }
+  });
+  $("lAdd").addEventListener("click",async()=>{
+    const l=curList(), v=$("lAddSel").value; if(!l||!v) return;
+    if(!navigator.onLine){ toast("Personen hinzufügen geht nur mit Internetverbindung."); return; }
+    const ids= v==="*jugend"? activeMembers().filter(m=>!isStaff(m)&&!l.entries[m.id]).map(m=>m.id) : [v];
+    const rows=ids.map(member_id=>({list_id:l.id,member_id,status:"open",comment:""}));
+    const {error}=await sb.from("list_entries").upsert(rows);
+    if(error){ fail(error); return; }
+    rows.forEach(r=>l.entries[r.member_id]={status:"open",comment:""}); saveCache(); renderListDetail();
+    toast(ids.length===1? memberById(ids[0]).name+" hinzugefügt." : ids.length+" Personen hinzugefügt.");
+  });
+  $("lRem").addEventListener("click",async()=>{
+    const l=curList(), id=$("lRemSel").value; if(!l||!id) return;
+    if(!navigator.onLine){ toast("Entfernen geht nur mit Internetverbindung."); return; }
+    if(!confirm(memberById(id).name+" aus der Liste „"+l.title+"“ entfernen?")) return;
+    const {error}=await sb.from("list_entries").delete().eq("list_id",l.id).eq("member_id",id);
+    if(error){ fail(error,"Entfernen"); return; }
+    delete l.entries[id]; setQueue(queue().filter(o=>!(o.t==="le"&&o.list_id===l.id&&o.member_id===id))); saveCache(); renderListDetail();
+  });
+  $("lClose").addEventListener("click",async()=>{
+    const l=curList(); if(!l) return;
+    if(!navigator.onLine){ toast("Das geht nur mit Internetverbindung."); return; }
+    const closed=!l.closed;
+    const {error}=await sb.from("lists").update({closed}).eq("id",l.id);
+    if(error){ fail(error); return; }
+    l.closed=closed; saveCache(); toast(closed?"Liste abgeschlossen.":"Liste wieder geöffnet."); show(closed?"listen":"liste");
+  });
+  $("lExcel").addEventListener("click",async()=>{
+    if(!window.ExcelJS){ toast("Die Excel-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung."); return; }
+    const l=curList(); if(!l) return;
+    const c=listStats(l), people=listPeople(l);
+    const wb=new ExcelJS.Workbook(); wb.creator="JF Mengeringhausen"; wb.created=new Date();
+    const ws=wb.addWorksheet(LKIND[l.kind],{views:[{state:"frozen",ySplit:5}],pageSetup:{orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    ws.getCell("A1").value=l.title; ws.getCell("A1").font={name:"Arial",size:14,bold:true,color:{argb:"FFB3261E"}};
+    ws.getCell("A2").value=LKIND[l.kind]+(l.due?" · Rückgabe bis "+fmtDate(l.due):"")+(l.note?" · "+l.note:""); ws.getCell("A2").font={name:"Arial"};
+    ws.getCell("A3").value="Stand: "+new Date().toLocaleString("de-DE")+" · "+listProgressText(l,c); ws.getCell("A3").font={name:"Arial",size:9,italic:true,color:{argb:"FF595959"}};
+    const hr=ws.getRow(5); hr.values=["Name","Funktion","Status","Notiz"];
+    hr.eachCell(x=>{ x.font={name:"Arial",bold:true}; x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8D7D7"}}; x.border={bottom:{style:"medium",color:{argb:"FF595959"}}}; });
+    [30,16,14,45].forEach((w,i)=>ws.getColumn(i+1).width=w);
+    const FILL={yes:"FFC6EFCE",done:"FFC6EFCE",no:"FFFFC7CE",open:"FFFFEB9C"};
+    const thin={style:"thin",color:{argb:"FFBFBFBF"}};
+    people.forEach(m=>{ const e=l.entries[m.id];
+      const row=ws.addRow([m.name+(m.active===false?" (ausgetreten)":""),ROLE_LABEL[m.role]||"",LSTATUS[e.status],e.comment||""]);
+      row.eachCell({includeEmpty:true},x=>{ x.font={name:"Arial"}; x.border={top:thin,bottom:thin,left:thin,right:thin}; x.alignment={vertical:"top",wrapText:true}; });
+      row.getCell(3).fill={type:"pattern",pattern:"solid",fgColor:{argb:FILL[e.status]}}; });
+    ws.autoFilter={from:"A5",to:"D5"};
+    ws.pageSetup.printTitlesRow="5:5";
+    const buf=await wb.xlsx.writeBuffer();
+    const fname=(l.title.replace(/[^0-9A-Za-zÄÖÜäöüß\- ]+/g,"").trim().replace(/\s+/g,"_")||"Liste");
+    downloadFile("JF_Liste_"+fname+".xlsx",buf,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  });
+
+  /* Liste anlegen / bearbeiten */
+  const LWHO=[["jugend","Jugendliche"],["staff","Betreuer & Jugendwarte"],["all","Alle"],["pick","Einzelne auswählen"]];
+  function setListKind(k){
+    state.listKind=k;
+    $("leRsvp").setAttribute("aria-pressed",String(k==="rsvp"));
+    $("leCollect").setAttribute("aria-pressed",String(k==="collect"));
+    $("leKindHint").textContent= k==="rsvp"? "Für Zu- und Absagen, z. B. Zeltlager, Ausflug oder Wettbewerb." : "Zum Abhaken, z. B. Passbild, Neumeldung oder Einverständniserklärung.";
+  }
+  $("leRsvp").addEventListener("click",()=>{ if(!state.editingList) setListKind("rsvp"); });
+  $("leCollect").addEventListener("click",()=>{ if(!state.editingList) setListKind("collect"); });
+  function leTargets(){
+    const a=activeMembers();
+    return state.listWho==="jugend"? a.filter(m=>!isStaff(m)) : state.listWho==="staff"? a.filter(isStaff) : state.listWho==="all"? a : a.filter(m=>state.listPick.has(m.id));
+  }
+  function renderLeWho(){
+    const w=$("leWho"); w.textContent="";
+    LWHO.forEach(([k,lab])=>w.append(el("button",{type:"button",class:"chip","aria-pressed":String(state.listWho===k),text:lab,onclick:()=>{ state.listWho=k; renderLeWho(); }})));
+    const p=$("lePick"); p.textContent=""; p.classList.toggle("hidden",state.listWho!=="pick");
+    if(state.listWho==="pick") [...activeMembers()].sort((a,b)=>(isStaff(a)-isStaff(b))||byName(a,b)).forEach(m=>p.append(el("button",{type:"button",class:"chip","aria-pressed":String(state.listPick.has(m.id)),text:m.name,
+      onclick:()=>{ state.listPick.has(m.id)? state.listPick.delete(m.id) : state.listPick.add(m.id); renderLeWho(); }})));
+    const n=leTargets().length;
+    $("leSave").textContent= state.editingList? "Änderungen speichern" : "Liste anlegen ("+n+(n===1?" Person)":" Personen)");
+  }
+  function openListEditor(id){
+    state.editingList=id||null; const l=id? state.lists.find(x=>x.id===id):null;
+    $("leTitle").textContent=l? "Liste bearbeiten" : "Neue Liste";
+    $("leName").value=l?.title||""; $("leDue").value=l?.due||""; $("leNote").value=l?.note||"";
+    setListKind(l?.kind||"rsvp");
+    $("leRsvp").disabled=$("leCollect").disabled=!!l;
+    $("leWhoWrap").classList.toggle("hidden",!!l);
+    $("leDelete").classList.toggle("hidden",!l);
+    state.listWho="jugend"; state.listPick=new Set();
+    show("listedit"); $("leName").focus();
+  }
+  $("newListBtn").addEventListener("click",()=>openListEditor(null));
+  $("lEdit").addEventListener("click",()=>openListEditor(state.currentList));
+  $("leCancel").addEventListener("click",()=>show(state.editingList?"liste":"listen"));
+  $("leSave").addEventListener("click",async()=>{
+    if(!navigator.onLine){ toast("Listen anlegen und ändern geht nur mit Internetverbindung."); return; }
+    const title=$("leName").value.trim(); if(!title){ toast("Bitte einen Titel eingeben."); return; }
+    const body={title,due:$("leDue").value||null,note:$("leNote").value.trim()};
+    const targets=state.editingList? [] : leTargets();
+    if(!state.editingList && !targets.length){ toast("Bitte mindestens eine Person auswählen."); return; }
+    $("leSave").disabled=true;
+    try{
+      if(state.editingList){
+        const {data,error}=await sb.from("lists").update(body).eq("id",state.editingList).select().single(); if(error) throw error;
+        const l=state.lists.find(x=>x.id===state.editingList); Object.assign(l,data,{entries:l.entries});
+        saveCache(); toast("Liste gespeichert."); show("liste");
+      }else{
+        const {data,error}=await sb.from("lists").insert({...body,kind:state.listKind}).select().single(); if(error) throw error;
+        data.entries={};
+        const rows=targets.map(m=>({list_id:data.id,member_id:m.id,status:"open",comment:""}));
+        state.lists.push(data);
+        const r2=await sb.from("list_entries").upsert(rows); if(r2.error) throw r2.error;
+        rows.forEach(r=>data.entries[r.member_id]={status:"open",comment:""});
+        saveCache(); state.currentList=data.id; state.onlyOpen=false; toast("Liste angelegt."); show("liste");
+      }
+    }catch(e){ fail(e); }
+    finally{ $("leSave").disabled=false; }
+  });
+  $("leDelete").addEventListener("click",async()=>{
+    const l=state.lists.find(x=>x.id===state.editingList); if(!l) return;
+    if(!confirm("Liste „"+l.title+"“ mit allen Rückmeldungen löschen?")) return;
+    const {error}=await sb.from("lists").delete().eq("id",l.id);
+    if(error){ fail(error,"Löschen"); return; }
+    state.lists=state.lists.filter(x=>x.id!==l.id); setQueue(queue().filter(o=>!(o.t==="le"&&o.list_id===l.id))); saveCache(); toast("Liste gelöscht."); show("listen");
+  });
+
   /* ---------- Mitglieder ---------- */
   function roleSelect(m){
     const sel=el("select",{class:"rolesel","aria-label":"Funktion von "+m.name});
@@ -910,6 +1252,13 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     });
     return sel;
   }
+  function openItemsOf(m){ return state.lists.filter(l=>!l.closed && l.entries[m.id] && l.entries[m.id].status==="open").map(l=>l.title); }
+  function memberName(m,inactive){
+    const d=el("div",{class:"name",text:m.name+(m.since?"  (seit "+fmtDate(m.since)+")":"")});
+    const oi=inactive? [] : openItemsOf(m);
+    if(oi.length) d.append(el("span",{class:"openitems",text:"Offen: "+oi.join(", ")}));
+    return d;
+  }
   function renderMembers(){
     const box=$("memberList"); box.textContent="";
     const all=[...state.members].sort((a,b)=>(b.active!==false)-(a.active!==false)||(isStaff(a)-isStaff(b))||byName(a,b));
@@ -917,7 +1266,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     for(const m of all){
       const inactive=m.active===false;
       box.append(el("div",{class:"member"+(inactive?" inactive":"")},
-        el("div",{class:"name",text:m.name+(m.since?"  (seit "+fmtDate(m.since)+")":"")}),
+        memberName(m,inactive),
         roleSelect(m),
         el("button",{class:"btn ghost small",text:"Bearbeiten",onclick:()=>editMember(m)}),
         el("button",{class:"btn ghost small",text:inactive?"Wieder aktiv":"Ausgetreten",onclick:()=>toggleMember(m)})));
@@ -1100,6 +1449,9 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     if(state.view==="dienste") renderList();
     else if(state.view==="anw") renderAnw();
     else if(state.view==="zusatz") renderZusatz();
+    else if(state.view==="listen") renderLists();
+    else if(state.view==="liste") renderListDetail();
+    else if(state.view==="listedit") renderLeWho();
     else if(state.view==="mitglieder") renderMembers();
     else if(state.view==="auswertung") renderEval();
   }
@@ -1177,7 +1529,9 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   $("backupBtn").addEventListener("click",()=>{
     const attendance=[]; state.services.forEach(s=>{ for(const mid in s.att) attendance.push({service_id:s.id,member_id:mid,status:s.att[mid]}); });
     const services=state.services.map(({att,...rest})=>rest);
-    const data={app:"jf-anwesenheit",version:2,exported:new Date().toISOString(),members:state.members,services,attendance,extra_hours:state.extra};
+    const lists=state.lists.map(({entries,...rest})=>rest), list_entries=[];
+    state.lists.forEach(l=>{ for(const mid in l.entries) list_entries.push({list_id:l.id,member_id:mid,status:l.entries[mid].status,comment:l.entries[mid].comment||""}); });
+    const data={app:"jf-anwesenheit",version:3,exported:new Date().toISOString(),members:state.members,services,attendance,extra_hours:state.extra,lists,list_entries};
     downloadFile("JF_Anwesenheit_Sicherung_"+isoToday()+".json",JSON.stringify(data,null,1),"application/json");
     lsSet(LS.backup,Date.now()); $("backupNote").classList.add("hidden"); if(state.view==="mitglieder") renderMembers();
   });
@@ -1194,6 +1548,8 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       await chunk("services",d.services,"id");
       await chunk("attendance",d.attendance||[],"service_id,member_id");
       if(Array.isArray(d.extra_hours)&&d.extra_hours.length) await chunk("extra_hours",d.extra_hours,"id");
+      if(Array.isArray(d.lists)&&d.lists.length) await chunk("lists",d.lists,"id");
+      if(Array.isArray(d.list_entries)&&d.list_entries.length) await chunk("list_entries",d.list_entries,"list_id,member_id");
       toast("Sicherung eingespielt."); await loadAll();
     }catch(err){ note(null); fail(err,"Einspielen"); }
   });
@@ -1232,7 +1588,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     sb.auth.onAuthStateChange((event,session)=>{
       const wasIn=!!state.user; state.user=session?.user||null;
       if(state.user && !wasIn){ loadCache(); show("dienste"); setTimeout(()=>loadAll(),0); }
-      else if(!state.user){ state.members=[]; state.services=[]; state.extra=[]; note(null); $("backupNote").classList.add("hidden"); updateOffline(); show("login"); }
+      else if(!state.user){ state.members=[]; state.services=[]; state.extra=[]; state.lists=[]; note(null); $("backupNote").classList.add("hidden"); updateOffline(); show("login"); }
     });
   }
   start();
