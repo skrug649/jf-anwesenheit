@@ -363,6 +363,10 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
       </div>
       <button class="btn ghost small" id="restAbsent">Alle offenen Jugendlichen als abwesend markieren</button>
     </div>
+    <div class="row" id="fromListRow" style="margin:2px 0 12px">
+      <select id="fromListSel" class="rolesel" style="flex:1;min-width:170px" aria-label="Liste für die Übernahme"></select>
+      <button class="btn ghost small" id="fromListBtn">Zusagen übernehmen</button>
+    </div>
     <div id="apList" class="people"></div>
 
     <h3 class="sub-h">Notizen zum Dienst</h3>
@@ -488,9 +492,17 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
         <select id="lRemSel" class="rolesel" style="flex:1;min-width:160px" aria-label="Person entfernen"></select>
         <button class="btn ghost small" id="lRem">Entfernen</button>
       </div>
+      <div id="lToAnwRow" style="margin-bottom:14px">
+        <div class="f-lab">In die Anwesenheit übernehmen (Zusage = anwesend, Absage = entschuldigt)</div>
+        <div class="row">
+          <select id="lSvcSel" class="rolesel" style="flex:1;min-width:170px" aria-label="Dienst für die Übernahme"></select>
+          <button class="btn ghost small" id="lToAnw">Übernehmen</button>
+        </div>
+      </div>
       <div class="row">
         <button class="btn small" id="lExcel">Als Excel herunterladen</button>
         <button class="btn ghost small" id="lClose">Liste abschließen</button>
+        <button class="btn ghost small" id="lDelete" style="color:var(--bad);border-color:var(--bad)">Liste löschen</button>
       </div>
     </div>
   </section>
@@ -871,6 +883,14 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
         box.append(el("div",{class:"person"+(v?"":" open")},nm,marks));
       }
     }
+    const rl=state.lists.filter(l=>l.rsvp).sort((a,b)=>(a.closed-b.closed)||String(b.created_at||"").localeCompare(String(a.created_at||"")));
+    $("fromListRow").classList.toggle("hidden",!rl.length);
+    if(rl.length){
+      const sel=$("fromListSel"), keep=sel.dataset.svc===s.id? sel.value : null; sel.textContent=""; sel.dataset.svc=s.id;
+      sel.append(el("option",{value:"",text:"Zusagen aus Liste …"}));
+      rl.forEach(l=>{ const c=listStats(l); sel.append(el("option",{value:l.id,text:l.title+" ("+c.yes+" Zusagen"+(l.closed?", abgeschlossen":"")+")"})); });
+      const best=bestList(s); sel.value= keep!=null? keep : (best && matchScore(best.title,s.title+" "+(s.category||""))>0 ? best.id : "");
+    }
     if(noteLoadedFor!==s.id){ $("svcNote").value=s.note||""; $("noteSaved").textContent=""; noteLoadedFor=s.id; }
   }
   async function setMark(s,memberId,v){
@@ -1170,6 +1190,14 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     inL.forEach(m=>remSel.append(el("option",{value:m.id,text:m.name})));
     $("lRem").disabled=!inL.length;
     $("lClose").textContent=l.closed? "Wieder öffnen" : "Liste abschließen";
+    $("lToAnwRow").classList.toggle("hidden",!l.rsvp || !state.services.length);
+    if(l.rsvp && state.services.length){
+      const sel=$("lSvcSel"), keep=sel.dataset.list===l.id? sel.value : null; sel.textContent=""; sel.dataset.list=l.id;
+      const ref=l.due||isoToday();
+      const svcs=[...state.services].filter(x=>dayDiff(x.date,ref)<=400).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+      svcs.forEach(x=>sel.append(el("option",{value:x.id,text:fmtShort(x.date)+String(x.date).slice(2,4)+" – "+(x.title||"(ohne Thema)")+(x.kind==="special"?" ("+(x.category||"Sonderdienst")+")":"")})));
+      const best=bestService(l); sel.value= keep || (best? best.id : "");
+    }
   }
   async function setEntry(l,memberId,patch){
     const prev=l.entries[memberId], next={...prev,...patch};
@@ -1253,6 +1281,46 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     downloadFile("JF_Liste_"+fname+".xlsx",buf,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   });
 
+  /* Übernahme Liste → Anwesenheit */
+  const words=t=>String(t||"").toLowerCase().split(/[^a-zäöüß0-9]+/).filter(w=>w.length>=4);
+  const matchScore=(a,b)=>{ const wb=new Set(words(b)); return words(a).filter(w=>wb.has(w)).length; };
+  const dayDiff=(a,b)=>Math.abs((parseDate(a)||0)-(parseDate(b)||0))/864e5;
+  function bestService(l){
+    const ref=l.due||isoToday();
+    return [...state.services].sort((x,y)=>matchScore(l.title,y.title+" "+(y.category||""))-matchScore(l.title,x.title+" "+(x.category||""))||dayDiff(x.date,ref)-dayDiff(y.date,ref))[0];
+  }
+  function bestList(s){
+    const ls=state.lists.filter(l=>l.rsvp);
+    return ls.sort((x,y)=>matchScore(y.title,s.title+" "+(s.category||""))-matchScore(x.title,s.title+" "+(s.category||""))||(x.closed-y.closed)||dayDiff(x.due||s.date,s.date)-dayDiff(y.due||s.date,s.date))[0];
+  }
+  async function applyListToService(l,s){
+    const rows=[]; let yes=0,no=0,kept=0;
+    listPeople(l).forEach(m=>{ const st=l.entries[m.id].status; const v= st==="yes"?"x" : st==="no"?"e" : null; if(!v) return;
+      if(s.att[m.id]){ kept++; return; } rows.push({service_id:s.id,member_id:m.id,status:v}); v==="x"? yes++ : no++; });
+    if(!rows.length){ toast(kept? "Alle Zu- und Absagen sind bereits eingetragen." : "In der Liste gibt es noch keine Zu- oder Absagen."); return false; }
+    if(!confirm("Aus „"+l.title+"“ in „"+(s.title||"Dienst")+"“ am "+fmtDate(s.date)+" übernehmen?\n\n"+yes+" × anwesend (Zusage)\n"+no+" × entschuldigt (Absage)"+(kept?"\n"+kept+" bereits eingetragene bleiben unverändert.":"")+"\n\nWer sich nicht gemeldet hat, bleibt offen.")) return false;
+    rows.forEach(r=>s.att[r.member_id]=r.status);
+    const queueAll=()=>{ rows.forEach(r=>enqueue({t:"att",...r})); saveCache(); };
+    if(!navigator.onLine) queueAll();
+    else{
+      try{ const {error}=await sb.from("attendance").upsert(rows);
+        if(error){ if(isNetErr(error)) queueAll(); else { rows.forEach(r=>delete s.att[r.member_id]); fail(error); return false; } } else saveCache(); }
+      catch(e){ if(isNetErr(e)) queueAll(); else { rows.forEach(r=>delete s.att[r.member_id]); fail(e); return false; } }
+    }
+    toast(rows.length+" Einträge übernommen.");
+    return true;
+  }
+  $("fromListBtn").addEventListener("click",async()=>{
+    const s=state.services.find(x=>x.id===state.currentId), l=state.lists.find(x=>x.id===$("fromListSel").value);
+    if(!s) return; if(!l){ toast("Bitte eine Liste auswählen."); return; }
+    if(await applyListToService(l,s)) renderAnw();
+  });
+  $("lToAnw").addEventListener("click",async()=>{
+    const l=curList(), s=state.services.find(x=>x.id===$("lSvcSel").value);
+    if(!l) return; if(!s){ toast("Bitte einen Dienst auswählen."); return; }
+    if(await applyListToService(l,s)){ state.currentId=s.id; state.year=yearOf(s); show("anw"); }
+  });
+
   /* Liste anlegen / bearbeiten */
   const LWHO=[["jugend","Jugendliche"],["staff","Betreuer & Jugendwarte"],["all","Alle"],["pick","Einzelne auswählen"]];
   let leItems=[];
@@ -1325,13 +1393,16 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     }catch(e){ fail(e); }
     finally{ $("leSave").disabled=false; }
   });
-  $("leDelete").addEventListener("click",async()=>{
-    const l=state.lists.find(x=>x.id===state.editingList); if(!l) return;
-    if(!confirm("Liste „"+l.title+"“ mit allen Einträgen löschen?")) return;
+  async function deleteList(l){
+    if(!l) return;
+    if(!navigator.onLine){ toast("Löschen geht nur mit Internetverbindung."); return; }
+    if(!confirm("Liste „"+l.title+"“ mit allen Einträgen endgültig löschen?\n\nDie Anwesenheit bei Diensten bleibt davon unberührt.")) return;
     const {error}=await sb.from("lists").delete().eq("id",l.id);
     if(error){ fail(error,"Löschen"); return; }
     state.lists=state.lists.filter(x=>x.id!==l.id); setQueue(queue().filter(o=>!(o.t==="le"&&o.list_id===l.id))); saveCache(); toast("Liste gelöscht."); show("listen");
-  });
+  }
+  $("leDelete").addEventListener("click",()=>deleteList(state.lists.find(x=>x.id===state.editingList)));
+  $("lDelete").addEventListener("click",()=>deleteList(curList()));
 
   /* ---------- Mitglieder ---------- */
   function roleSelect(m){
