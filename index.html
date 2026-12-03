@@ -100,8 +100,8 @@ nav.tabs button[aria-selected="true"]{color:var(--red); border-top-color:var(--r
 .today h3{font-size:28px; line-height:1.1; margin:2px 0 4px}
 .today .meta{color:var(--muted); margin-bottom:12px}
 
-.svcgrid{display:grid; gap:10px}
-@media (min-width:900px){ .svcgrid{grid-template-columns:1fr 1fr} }
+.svcgrid{display:grid; gap:10px; grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){ .svcgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .svc{display:flex; align-items:stretch; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; width:100%; text-align:left; padding:0}
 .svc .date{background:var(--navy); color:var(--bg); width:64px; flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px 0}
 .svc .date b{font-family:"Barlow Condensed",Arial,sans-serif; font-size:28px; line-height:1}
@@ -142,8 +142,9 @@ label.f textarea{min-height:110px; resize:vertical; line-height:1.4}
 .tally div{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:6px 10px}
 .tally b{font-family:"Barlow Condensed",Arial,sans-serif; font-size:24px; display:block; line-height:1}
 .tally small{color:var(--muted); font-size:13px}
-.people{display:grid; gap:8px}
-@media (min-width:900px){ .people{grid-template-columns:1fr 1fr} }
+.people{display:grid; gap:8px; grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){ .people{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.person{min-width:0}
 .person{display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 10px 10px 14px}
 .person.open{border-left:4px solid var(--warn); padding-left:11px}
 .person .name{flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -175,10 +176,26 @@ label.f textarea{min-height:110px; resize:vertical; line-height:1.4}
 .tag.co{background:var(--bg); color:var(--ink); border:1px solid var(--line)}
 .over{color:var(--bad); font-weight:600}
 .lbtns{display:flex; gap:6px; flex:none}
-.lbtns button{height:44px; padding:0 12px; border-radius:9px; border:1px solid var(--line); background:var(--bg); font-weight:600; color:var(--muted); font-size:15px}
+.lbtns button{height:44px; padding:0 11px; border-radius:9px; border:1px solid var(--line); background:var(--bg); font-weight:600; color:var(--muted); font-size:15px}
 .lbtns button[data-v="yes"][aria-pressed="true"], .lbtns button[data-v="done"][aria-pressed="true"]{background:var(--ok-bg); color:var(--ok); border-color:var(--ok)}
 .lbtns button[data-v="no"][aria-pressed="true"]{background:var(--bad-bg); color:var(--bad); border-color:var(--bad)}
 .lbtns .nb{width:44px; padding:0; font-size:18px}
+.person.lp{flex-direction:column; align-items:stretch; gap:8px}
+.lp-top{display:flex; align-items:center; gap:10px}
+.lp-top .name{flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lp-items{display:flex; flex-wrap:wrap; gap:6px}
+.ichip{min-height:40px; padding:6px 12px; border-radius:9px; border:1px dashed var(--warn); background:var(--warn-bg); color:var(--warn); font-weight:600; font-size:15px}
+.ichip[aria-pressed="true"]{border:1px solid var(--ok); background:var(--ok-bg); color:var(--ok)}
+.ichip[aria-pressed="true"]::before{content:"✓ "}
+.ichip[aria-pressed="false"]::before{content:"○ "}
+.lp .absage{font-size:13px; color:var(--muted)}
+.chip.rm::after{content:"  ✕"; opacity:.7}
+.chk-row{display:flex; gap:12px; align-items:flex-start; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); margin-bottom:16px; cursor:pointer}
+.chk-row input{width:20px; height:20px; margin-top:2px; accent-color:var(--red); flex:none}
+.chk-row small{color:var(--muted); font-size:14px}
+.f-lab{font-size:14px; color:var(--muted); margin-bottom:6px}
+.inp{padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--bg); font-size:16px; color:var(--ink)}
+#lProg,.lcard .counts{white-space:pre-line}
 .person .name small{display:block; font-weight:400; font-size:13px; color:var(--muted); white-space:normal}
 .member .openitems{display:block; font-weight:400; font-size:13px; color:var(--warn)}
 .xrow{display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line)}
@@ -408,23 +425,30 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
       <button class="btn ghost small" id="leCancel">Abbrechen</button>
     </div>
     <div class="card narrow">
-      <div class="seg" role="group" aria-label="Art der Liste">
-        <button type="button" id="leRsvp" aria-pressed="true">Rückmeldung</button>
-        <button type="button" id="leCollect" aria-pressed="false">Abgabe</button>
-      </div>
-      <p class="hint" id="leKindHint" style="margin-top:-6px"></p>
       <label class="f">Titel
-        <input id="leName" list="listTitles" autocomplete="off" placeholder="z. B. Anmeldung Kreiszeltlager">
+        <input id="leName" list="listTitles" autocomplete="off" placeholder="z. B. Kreiszeltlager 2027">
         <datalist id="listTitles">
-          <option value="Anmeldung Zeltlager"><option value="Teilnahme Ausflug"><option value="Teilnahme Wettbewerb"><option value="Teilnahme Jugendflamme">
-          <option value="Neumeldung Jugendfeuerwehr"><option value="Passbild"><option value="Einverständniserklärung Eltern"><option value="Foto-Einverständnis">
-          <option value="Mitgliedsbeitrag"><option value="Kleidergröße Schutzkleidung">
+          <option value="Kreiszeltlager"><option value="Ausflug"><option value="Wettbewerb"><option value="Jugendflamme">
+          <option value="Neumeldung Jugendfeuerwehr"><option value="Passbild"><option value="Einverständniserklärung Eltern"><option value="Mitgliedsbeitrag">
         </datalist>
       </label>
+      <label class="chk-row"><input type="checkbox" id="leRsvp">
+        <span><b>Zu- oder Absage abfragen</b><br><small>Für Veranstaltungen wie Zeltlager, Ausflug oder Wettbewerb.</small></span>
+      </label>
+      <div class="f-lab">Was muss abgegeben oder erledigt werden? (optional)</div>
+      <div class="chips" id="leItems"></div>
+      <div class="row" style="margin:8px 0 16px">
+        <input id="leItemIn" class="inp" list="itemTitles" autocomplete="off" placeholder="z. B. Anmeldeformular" style="flex:1;min-width:150px" aria-label="Neuer Punkt">
+        <button type="button" class="btn ghost small" id="leItemAdd">Hinzufügen</button>
+        <datalist id="itemTitles">
+          <option value="Anmeldeformular"><option value="Einverständniserklärung"><option value="Teilnehmerbeitrag bezahlt"><option value="Passbild">
+          <option value="Neumeldung"><option value="Foto-Einverständnis"><option value="Kleidergröße angegeben">
+        </datalist>
+      </div>
       <label class="f">Rückgabe bis (optional) <input id="leDue" type="date"></label>
       <label class="f">Hinweis (optional) <input id="leNote" autocomplete="off" placeholder="z. B. Teilnehmerbeitrag 25 €, Unterschrift der Eltern"></label>
       <div id="leWhoWrap">
-        <div style="font-size:14px;color:var(--muted);margin-bottom:6px">Für wen?</div>
+        <div class="f-lab">Für wen?</div>
         <div class="chips" id="leWho" role="group" aria-label="Für wen"></div>
         <div class="chips" id="lePick" style="margin-top:12px"></div>
       </div>
@@ -633,7 +657,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   function setQueue(q){ lsSet(LS.queue,q); updateOffline(); }
   function enqueue(op){ setQueue(queue().filter(o=>opKey(o)!==opKey(op)).concat([op])); }
   function runOp(op){
-    if(op.t==="le") return sb.from("list_entries").upsert({list_id:op.list_id,member_id:op.member_id,status:op.status,comment:op.comment||"",updated_at:new Date().toISOString()});
+    if(op.t==="le") return sb.from("list_entries").upsert({list_id:op.list_id,member_id:op.member_id,status:op.status,checks:op.checks||{},comment:op.comment||"",updated_at:new Date().toISOString()});
     if(op.t==="att") return op.status? sb.from("attendance").upsert({service_id:op.service_id,member_id:op.member_id,status:op.status})
                                      : sb.from("attendance").delete().eq("service_id",op.service_id).eq("member_id",op.member_id);
     return sb.from("services").update({note:op.note}).eq("id",op.id);
@@ -664,14 +688,14 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   }
   function applyQueue(){
     for(const op of queue()){
-      if(op.t==="le"){ const l=state.lists.find(x=>x.id===op.list_id); if(l) l.entries[op.member_id]={status:op.status,comment:op.comment||""}; continue; }
+      if(op.t==="le"){ const l=state.lists.find(x=>x.id===op.list_id); if(l) l.entries[op.member_id]=normEntry(op); continue; }
       if(op.t==="att"){ const s=state.services.find(x=>x.id===op.service_id); if(!s) continue; if(op.status) s.att[op.member_id]=op.status; else delete s.att[op.member_id]; }
       else { const s=state.services.find(x=>x.id===op.id); if(s) s.note=op.note; }
     }
   }
   function saveCache(){ if(state.user) lsSet(LS.cache,{user:state.user.email,members:state.members,services:state.services,extra:state.extra,lists:state.lists,ts:Date.now()}); }
   function loadCache(){ const c=lsGet(LS.cache,null); if(!c||!state.user||c.user!==state.user.email) return false;
-    state.members=c.members||[]; state.services=c.services||[]; state.extra=c.extra||[]; state.lists=c.lists||[]; applyQueue(); return c.ts; }
+    state.members=c.members||[]; state.services=c.services||[]; state.extra=c.extra||[]; state.lists=(c.lists||[]).map(normList); applyQueue(); return c.ts; }
   function updateOffline(){
     const n=queue().length, off=!navigator.onLine, b=$("offlineBar");
     if(!state.user||(!off&&!n)){ b.classList.add("hidden"); return; }
@@ -707,8 +731,8 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
       let L=[]; state.listsMissing=false;
       try{
         const [l1,e1]=await Promise.all([fetchAll("lists"),fetchAll("list_entries")]);
-        const lm={}; l1.forEach(l=>{ l.entries={}; lm[l.id]=l; });
-        e1.forEach(r=>{ if(lm[r.list_id]) lm[r.list_id].entries[r.member_id]={status:r.status,comment:r.comment||""}; });
+        const lm={}; l1.forEach(l=>{ l.entries={}; normList(l); lm[l.id]=l; });
+        e1.forEach(r=>{ if(lm[r.list_id]) lm[r.list_id].entries[r.member_id]=normEntry(r); });
         L=l1;
       }catch(e){ console.warn(e); state.listsMissing=true; }
       const map={}; s.forEach(r=>{ r.att={}; if(r.note==null) r.note=""; map[r.id]=r; });
@@ -1014,28 +1038,63 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   }
 
   /* ---------- Listen ---------- */
-  const LKIND={rsvp:"Rückmeldung",collect:"Abgabe"};
-  const LSTATUS={open:"offen",yes:"Zusage",no:"Absage",done:"abgegeben"};
+  const RSVP_LABEL={open:"offen",yes:"Zusage",no:"Absage"};
   const curList=()=>state.lists.find(x=>x.id===state.currentList);
+  function normList(l){
+    if(typeof l.rsvp!=="boolean") l.rsvp = l.kind!=="collect";
+    if(!Array.isArray(l.items)) l.items=[];
+    if(!l.rsvp && !l.items.length) l.items=[{id:"a",label:l.title}];
+    if(!l.entries) l.entries={};
+    return l;
+  }
+  function normEntry(r){
+    const checks= r.checks && typeof r.checks==="object"? {...r.checks} : {};
+    let status=r.status||"open"; if(status==="done"){ status="open"; checks.a=true; }
+    return {status,checks,comment:r.comment||""};
+  }
+  // Was fehlt bei einer Person? null = Rückmeldung fehlt, sonst Bezeichnung des Punkts
+  function missingOf(l,e){
+    if(l.rsvp){ if(e.status==="open") return [null]; if(e.status==="no") return []; }
+    return l.items.filter(it=>!e.checks[it.id]).map(it=>it.label);
+  }
+  const relevant=(l,e)=> !l.rsvp || e.status==="yes";
   function listPeople(l){
-    return state.members.filter(m=>l.entries[m.id] && (m.active!==false || l.entries[m.id].status!=="open"))
+    return state.members.filter(m=>l.entries[m.id] && (m.active!==false || !missingOf(l,l.entries[m.id]).length))
       .sort((a,b)=>(isStaff(a)-isStaff(b))||byName(a,b));
   }
-  function listStats(l){ const c={open:0,yes:0,no:0,done:0,total:0}; listPeople(l).forEach(m=>{ c.total++; c[l.entries[m.id].status]++; }); return c; }
+  function listStats(l){
+    const c={total:0,yes:0,no:0,noreply:0,complete:0,rel:0,item:{}};
+    l.items.forEach(it=>c.item[it.id]=0);
+    listPeople(l).forEach(m=>{ const e=l.entries[m.id]; c.total++;
+      if(l.rsvp){ if(e.status==="yes") c.yes++; else if(e.status==="no") c.no++; else c.noreply++; }
+      if(!missingOf(l,e).length) c.complete++;
+      if(relevant(l,e)){ c.rel++; l.items.forEach(it=>{ if(e.checks[it.id]) c.item[it.id]++; }); } });
+    return c;
+  }
+  const plural=(n,a,b)=>n+" "+(n===1?a:b);
   function listProgressText(l,c){
-    return l.kind==="rsvp"? c.yes+(c.yes===1?" Zusage":" Zusagen")+" · "+c.no+(c.no===1?" Absage":" Absagen")+" · "+c.open+" offen"
-                          : c.done+" von "+c.total+" abgegeben · "+c.open+" offen";
+    const lines=[];
+    if(l.rsvp) lines.push(plural(c.yes,"Zusage","Zusagen")+" · "+plural(c.no,"Absage","Absagen")+" · "+c.noreply+" ohne Rückmeldung");
+    if(!l.rsvp) lines.push(c.complete+" von "+c.total+" vollständig");
+    if(l.items.length && (l.rsvp || l.items.length>1)) lines.push(l.items.map(it=>it.label+" "+c.item[it.id]+"/"+c.rel).join(" · ")+(l.rsvp?" (von den Zusagen)":""));
+    return lines.join("\n");
   }
   function dueInfo(l,c){
     if(!l.due) return null;
-    const over=String(l.due)<isoToday() && c.open>0 && !l.closed;
+    const over=String(l.due)<isoToday() && c.complete<c.total && !l.closed;
     return {text:"bis "+fmtShort(l.due)+(over?" · überfällig":""),over};
   }
-  const pctDone=c=>c.total? Math.round((c.total-c.open)/c.total*100):0;
+  const pctDone=c=>c.total? Math.round(c.complete/c.total*100):0;
+  function listTags(l){
+    const t=[];
+    if(l.rsvp) t.push(el("span",{class:"tag rs",text:"Rückmeldung"}));
+    if(l.items.length) t.push(el("span",{class:"tag co",text:l.items.length===1? "Abgabe" : l.items.length+" Abgaben"}));
+    return t;
+  }
 
   function listCard(l){
     const c=listStats(l), d=dueInfo(l,c);
-    const meta=el("div",{class:"meta"},el("span",{class:"tag "+(l.kind==="rsvp"?"rs":"co"),text:LKIND[l.kind]}));
+    const meta=el("div",{class:"meta"},...listTags(l));
     if(d) meta.append(el("span",{class:d.over?"over":"",text:d.text}));
     if(l.closed) meta.append(el("span",{text:(d?" · ":"")+"abgeschlossen"}));
     return el("button",{class:"lcard"+(l.closed?" closed":""),onclick:()=>openList(l.id)},
@@ -1050,7 +1109,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     const byDue=(a,b)=>(a.due?0:1)-(b.due?0:1)||String(a.due||"").localeCompare(String(b.due||""))||String(b.created_at||"").localeCompare(String(a.created_at||""));
     const open=state.lists.filter(l=>!l.closed).sort(byDue);
     const closed=state.lists.filter(l=>l.closed).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-    if(!open.length) box.append(el("div",{class:"empty",text: state.lists.length? "Keine offenen Listen." : "Noch keine Listen. Leg z. B. eine Rückmeldung für das Zeltlager oder eine Abgabe-Liste für Passbilder an."}));
+    if(!open.length) box.append(el("div",{class:"empty",text: state.lists.length? "Keine offenen Listen." : "Noch keine Listen. Leg z. B. eine Liste für das Zeltlager mit Zu-/Absage und Anmeldeformular an."}));
     open.forEach(l=>box.append(listCard(l)));
     if(closed.length){
       box.append(el("button",{class:"btn ghost small",style:"grid-column:1/-1;justify-self:start;margin-top:6px",
@@ -1065,32 +1124,39 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     const l=curList(); if(!l){ show("listen"); return; }
     const c=listStats(l), d=dueInfo(l,c);
     $("lTitle").textContent=l.title;
-    $("lMeta").textContent=[LKIND[l.kind], d&&d.text, l.note, l.closed&&"abgeschlossen"].filter(Boolean).join(" · ");
+    $("lMeta").textContent=[l.rsvp&&"Zu-/Absage", l.items.length&&("Abgabe: "+l.items.map(i=>i.label).join(", ")), d&&d.text, l.note, l.closed&&"abgeschlossen"].filter(Boolean).join(" · ");
     $("lBar").style.width=pctDone(c)+"%";
     $("lProg").textContent=listProgressText(l,c);
     $("lOnlyOpen").setAttribute("aria-pressed",String(state.onlyOpen));
-    $("lCopy").disabled=!c.open;
+    $("lCopy").disabled= c.complete===c.total;
     const box=$("lPeople"); box.textContent="";
-    let people=listPeople(l); if(state.onlyOpen) people=people.filter(m=>l.entries[m.id].status==="open");
+    let people=listPeople(l); if(state.onlyOpen) people=people.filter(m=>missingOf(l,l.entries[m.id]).length);
     if(!people.length) box.append(el("div",{class:"empty",text: state.onlyOpen? "Nichts mehr offen." : "Noch niemand in dieser Liste. Unten Personen hinzufügen."}));
     const groups=[["Jugendliche",people.filter(m=>!isStaff(m))],["Betreuer & Jugendwarte",people.filter(isStaff)]];
     const both=groups.every(g=>g[1].length);
-    const opts= l.kind==="rsvp"? [["yes","Zusage","Zusage"],["no","Absage","Absage"]] : [["done","Abgegeben","✓ Abgegeben"]];
     for(const [title,list] of groups){
       if(!list.length) continue;
       if(both) box.append(el("div",{class:"group-title",text:title}));
       for(const m of list){
-        const e=l.entries[m.id];
+        const e=l.entries[m.id], miss=missingOf(l,e);
         const nm=el("div",{class:"name",text:m.name});
         if(m.active===false) nm.append(el("span",{class:"rtag",text:"ausgetreten"}));
         if(e.comment) nm.append(el("small",{text:e.comment}));
         const btns=el("div",{class:"lbtns"});
-        opts.forEach(([v,lab,txt])=>btns.append(el("button",{"data-v":v,"aria-pressed":String(e.status===v),"aria-label":m.name+": "+lab,text:txt,
-          onclick:()=>setEntry(l,m.id,e.status===v?"open":v,e.comment)})));
+        if(l.rsvp) [["yes","Zusage"],["no","Absage"]].forEach(([v,lab])=>btns.append(el("button",{"data-v":v,"aria-pressed":String(e.status===v),"aria-label":m.name+": "+lab,text:lab,
+          onclick:()=>setEntry(l,m.id,{status:e.status===v?"open":v})})));
         btns.append(el("button",{class:"nb",title:"Notiz","aria-label":"Notiz zu "+m.name,text:"✎",onclick:()=>{
           const t=prompt("Notiz zu "+m.name+" (z. B. „kommt erst Samstag“, „Gr. 152“)",e.comment||"");
-          if(t!==null) setEntry(l,m.id,e.status,t.trim()); }}));
-        box.append(el("div",{class:"person"+(e.status==="open"?" open":"")},nm,btns));
+          if(t!==null) setEntry(l,m.id,{comment:t.trim()}); }}));
+        const row=el("div",{class:"person lp"+(miss.length?" open":"")}, el("div",{class:"lp-top"},nm,btns));
+        if(l.items.length){
+          if(l.rsvp && e.status==="no") row.append(el("div",{class:"absage",text:"Abgesagt – keine Unterlagen nötig."}));
+          else { const ic=el("div",{class:"lp-items"});
+            l.items.forEach(it=>ic.append(el("button",{type:"button",class:"ichip","aria-pressed":String(!!e.checks[it.id]),"aria-label":m.name+": "+it.label,text:it.label,
+              onclick:()=>{ const ch={...e.checks}; if(ch[it.id]) delete ch[it.id]; else ch[it.id]=true; setEntry(l,m.id,{checks:ch}); }})));
+            row.append(ic); }
+        }
+        box.append(row);
       }
     }
     const notIn=activeMembers().filter(m=>!l.entries[m.id]), notInYouth=notIn.filter(m=>!isStaff(m));
@@ -1105,29 +1171,35 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     $("lRem").disabled=!inL.length;
     $("lClose").textContent=l.closed? "Wieder öffnen" : "Liste abschließen";
   }
-  async function setEntry(l,memberId,status,comment){
-    const prev=l.entries[memberId]; l.entries[memberId]={status,comment:comment||""};
-    renderListDetail();
-    const ok=await write({t:"le",list_id:l.id,member_id:memberId,status,comment:comment||""});
+  async function setEntry(l,memberId,patch){
+    const prev=l.entries[memberId], next={...prev,...patch};
+    // Zusage, sobald etwas abgegeben wird (spart einen Klick)
+    if(l.rsvp && patch.checks && next.status==="open" && Object.keys(next.checks).length) next.status="yes";
+    l.entries[memberId]=next; renderListDetail();
+    const ok=await write({t:"le",list_id:l.id,member_id:memberId,status:next.status,checks:next.checks,comment:next.comment||""});
     if(!ok){ l.entries[memberId]=prev; renderListDetail(); }
   }
   $("lBack").addEventListener("click",()=>show("listen"));
   $("lOnlyOpen").addEventListener("click",()=>{ state.onlyOpen=!state.onlyOpen; renderListDetail(); });
   $("lCopy").addEventListener("click",async()=>{
     const l=curList(); if(!l) return;
-    const names=listPeople(l).filter(m=>l.entries[m.id].status==="open").map(m=>"- "+m.name);
-    const txt=(l.kind==="rsvp"?"Noch keine Rückmeldung":"Noch nicht abgegeben")+" – "+l.title+(l.due?" (bis "+fmtDate(l.due)+")":"")+":\n"+names.join("\n");
-    try{ await navigator.clipboard.writeText(txt); toast(names.length+(names.length===1?" Name":" Namen")+" kopiert, z. B. für die Eltern-Gruppe."); }
-    catch(_){ prompt("Zum Kopieren markieren:",txt.replace(/\n/g,"  ")); }
+    const people=listPeople(l), lines=[l.title+(l.due?" (bis "+fmtDate(l.due)+")":"")];
+    let n=0;
+    if(l.rsvp){ const nr=people.filter(m=>l.entries[m.id].status==="open"); if(nr.length){ n+=nr.length; lines.push("","Noch keine Rückmeldung:",...nr.map(m=>"- "+m.name)); } }
+    l.items.forEach(it=>{ const miss=people.filter(m=>relevant(l,l.entries[m.id]) && !l.entries[m.id].checks[it.id]);
+      if(miss.length){ n+=miss.length; lines.push("",it.label+" fehlt noch:",...miss.map(m=>"- "+m.name)); } });
+    const txt=lines.join("\n");
+    try{ await navigator.clipboard.writeText(txt); toast("Offene Punkte kopiert, z. B. für die Eltern-Gruppe."); }
+    catch(_){ prompt("Zum Kopieren markieren:",txt.replace(/\n+/g,"  ")); }
   });
   $("lAdd").addEventListener("click",async()=>{
     const l=curList(), v=$("lAddSel").value; if(!l||!v) return;
     if(!navigator.onLine){ toast("Personen hinzufügen geht nur mit Internetverbindung."); return; }
     const ids= v==="*jugend"? activeMembers().filter(m=>!isStaff(m)&&!l.entries[m.id]).map(m=>m.id) : [v];
-    const rows=ids.map(member_id=>({list_id:l.id,member_id,status:"open",comment:""}));
+    const rows=ids.map(member_id=>({list_id:l.id,member_id,status:"open",checks:{},comment:""}));
     const {error}=await sb.from("list_entries").upsert(rows);
     if(error){ fail(error); return; }
-    rows.forEach(r=>l.entries[r.member_id]={status:"open",comment:""}); saveCache(); renderListDetail();
+    rows.forEach(r=>l.entries[r.member_id]=normEntry(r)); saveCache(); renderListDetail();
     toast(ids.length===1? memberById(ids[0]).name+" hinzugefügt." : ids.length+" Personen hinzugefügt.");
   });
   $("lRem").addEventListener("click",async()=>{
@@ -1151,20 +1223,30 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     const l=curList(); if(!l) return;
     const c=listStats(l), people=listPeople(l);
     const wb=new ExcelJS.Workbook(); wb.creator="JF Mengeringhausen"; wb.created=new Date();
-    const ws=wb.addWorksheet(LKIND[l.kind],{views:[{state:"frozen",ySplit:5}],pageSetup:{orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    const ws=wb.addWorksheet("Liste",{views:[{state:"frozen",ySplit:5}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
     ws.getCell("A1").value=l.title; ws.getCell("A1").font={name:"Arial",size:14,bold:true,color:{argb:"FFB3261E"}};
-    ws.getCell("A2").value=LKIND[l.kind]+(l.due?" · Rückgabe bis "+fmtDate(l.due):"")+(l.note?" · "+l.note:""); ws.getCell("A2").font={name:"Arial"};
-    ws.getCell("A3").value="Stand: "+new Date().toLocaleString("de-DE")+" · "+listProgressText(l,c); ws.getCell("A3").font={name:"Arial",size:9,italic:true,color:{argb:"FF595959"}};
-    const hr=ws.getRow(5); hr.values=["Name","Funktion","Status","Notiz"];
-    hr.eachCell(x=>{ x.font={name:"Arial",bold:true}; x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8D7D7"}}; x.border={bottom:{style:"medium",color:{argb:"FF595959"}}}; });
-    [30,16,14,45].forEach((w,i)=>ws.getColumn(i+1).width=w);
-    const FILL={yes:"FFC6EFCE",done:"FFC6EFCE",no:"FFFFC7CE",open:"FFFFEB9C"};
+    ws.getCell("A2").value=[l.rsvp&&"Zu-/Absage", l.items.length&&("Abgabe: "+l.items.map(i=>i.label).join(", ")), l.due&&("Rückgabe bis "+fmtDate(l.due)), l.note].filter(Boolean).join(" · "); ws.getCell("A2").font={name:"Arial"};
+    ws.getCell("A3").value="Stand: "+new Date().toLocaleString("de-DE")+" · "+listProgressText(l,c).replace(/\n/g," · "); ws.getCell("A3").font={name:"Arial",size:9,italic:true,color:{argb:"FF595959"}};
+    const heads=["Name","Funktion"].concat(l.rsvp?["Rückmeldung"]:[], l.items.map(i=>i.label), ["Vollständig","Notiz"]);
+    const hr=ws.getRow(5); hr.values=heads;
+    hr.eachCell(x=>{ x.font={name:"Arial",bold:true}; x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8D7D7"}}; x.alignment={wrapText:true,vertical:"middle",horizontal:"center"}; x.border={bottom:{style:"medium",color:{argb:"FF595959"}}}; });
+    hr.getCell(1).alignment={vertical:"middle",horizontal:"left"}; hr.height=30;
+    heads.forEach((h,i)=>ws.getColumn(i+1).width= i===0?30 : i===1?16 : h==="Notiz"?40 : Math.max(12,Math.min(24,h.length+4)));
+    const G="FFC6EFCE", R="FFFFC7CE", Y="FFFFEB9C";
     const thin={style:"thin",color:{argb:"FFBFBFBF"}};
-    people.forEach(m=>{ const e=l.entries[m.id];
-      const row=ws.addRow([m.name+(m.active===false?" (ausgetreten)":""),ROLE_LABEL[m.role]||"",LSTATUS[e.status],e.comment||""]);
-      row.eachCell({includeEmpty:true},x=>{ x.font={name:"Arial"}; x.border={top:thin,bottom:thin,left:thin,right:thin}; x.alignment={vertical:"top",wrapText:true}; });
-      row.getCell(3).fill={type:"pattern",pattern:"solid",fgColor:{argb:FILL[e.status]}}; });
-    ws.autoFilter={from:"A5",to:"D5"};
+    people.forEach(m=>{ const e=l.entries[m.id], rel=relevant(l,e), done=!missingOf(l,e).length;
+      const vals=[m.name+(m.active===false?" (ausgetreten)":""),ROLE_LABEL[m.role]||""];
+      const fills=[null,null];
+      if(l.rsvp){ vals.push(RSVP_LABEL[e.status]); fills.push(e.status==="yes"?G:e.status==="no"?R:Y); }
+      l.items.forEach(it=>{ if(!rel && l.rsvp){ vals.push(e.status==="no"?"–":(e.checks[it.id]?"✓":"")); fills.push(e.checks[it.id]?G:null); }
+                            else { vals.push(e.checks[it.id]?"✓":"fehlt"); fills.push(e.checks[it.id]?G:Y); } });
+      vals.push(done?"ja":"nein"); fills.push(done?G:Y);
+      vals.push(e.comment||""); fills.push(null);
+      const row=ws.addRow(vals);
+      row.eachCell({includeEmpty:true},(x,i)=>{ x.font={name:"Arial"}; x.border={top:thin,bottom:thin,left:thin,right:thin};
+        x.alignment= i<=2||i===vals.length? {vertical:"top",wrapText:true} : {vertical:"top",horizontal:"center"};
+        if(fills[i-1]) x.fill={type:"pattern",pattern:"solid",fgColor:{argb:fills[i-1]}}; }); });
+    ws.autoFilter={from:{row:5,column:1},to:{row:5,column:heads.length}};
     ws.pageSetup.printTitlesRow="5:5";
     const buf=await wb.xlsx.writeBuffer();
     const fname=(l.title.replace(/[^0-9A-Za-zÄÖÜäöüß\- ]+/g,"").trim().replace(/\s+/g,"_")||"Liste");
@@ -1173,19 +1255,27 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
 
   /* Liste anlegen / bearbeiten */
   const LWHO=[["jugend","Jugendliche"],["staff","Betreuer & Jugendwarte"],["all","Alle"],["pick","Einzelne auswählen"]];
-  function setListKind(k){
-    state.listKind=k;
-    $("leRsvp").setAttribute("aria-pressed",String(k==="rsvp"));
-    $("leCollect").setAttribute("aria-pressed",String(k==="collect"));
-    $("leKindHint").textContent= k==="rsvp"? "Für Zu- und Absagen, z. B. Zeltlager, Ausflug oder Wettbewerb." : "Zum Abhaken, z. B. Passbild, Neumeldung oder Einverständniserklärung.";
+  let leItems=[];
+  const newItemId=()=>Math.random().toString(36).slice(2,8);
+  function renderLeItems(){
+    const box=$("leItems"); box.textContent="";
+    if(!leItems.length) box.append(el("span",{class:"hint",style:"margin:0",text:"Keine – nur Zu-/Absage."}));
+    leItems.forEach(it=>box.append(el("button",{type:"button",class:"chip rm",title:"Entfernen","aria-label":it.label+" entfernen",text:it.label,
+      onclick:()=>{ leItems=leItems.filter(x=>x.id!==it.id); renderLeItems(); }})));
   }
-  $("leRsvp").addEventListener("click",()=>{ if(!state.editingList) setListKind("rsvp"); });
-  $("leCollect").addEventListener("click",()=>{ if(!state.editingList) setListKind("collect"); });
+  function addLeItem(){
+    const v=$("leItemIn").value.trim(); if(!v) return;
+    if(leItems.some(x=>x.label.toLowerCase()===v.toLowerCase())){ toast("Diesen Punkt gibt es schon."); return; }
+    leItems.push({id:newItemId(),label:v}); $("leItemIn").value=""; renderLeItems(); $("leItemIn").focus();
+  }
+  $("leItemAdd").addEventListener("click",addLeItem);
+  $("leItemIn").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); addLeItem(); } });
   function leTargets(){
     const a=activeMembers();
     return state.listWho==="jugend"? a.filter(m=>!isStaff(m)) : state.listWho==="staff"? a.filter(isStaff) : state.listWho==="all"? a : a.filter(m=>state.listPick.has(m.id));
   }
   function renderLeWho(){
+    renderLeItems();
     const w=$("leWho"); w.textContent="";
     LWHO.forEach(([k,lab])=>w.append(el("button",{type:"button",class:"chip","aria-pressed":String(state.listWho===k),text:lab,onclick:()=>{ state.listWho=k; renderLeWho(); }})));
     const p=$("lePick"); p.textContent=""; p.classList.toggle("hidden",state.listWho!=="pick");
@@ -1197,9 +1287,9 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   function openListEditor(id){
     state.editingList=id||null; const l=id? state.lists.find(x=>x.id===id):null;
     $("leTitle").textContent=l? "Liste bearbeiten" : "Neue Liste";
-    $("leName").value=l?.title||""; $("leDue").value=l?.due||""; $("leNote").value=l?.note||"";
-    setListKind(l?.kind||"rsvp");
-    $("leRsvp").disabled=$("leCollect").disabled=!!l;
+    $("leName").value=l?.title||""; $("leDue").value=l?.due||""; $("leNote").value=l?.note||""; $("leItemIn").value="";
+    $("leRsvp").checked= l? l.rsvp : true;
+    leItems= l? l.items.map(x=>({...x})) : [];
     $("leWhoWrap").classList.toggle("hidden",!!l);
     $("leDelete").classList.toggle("hidden",!l);
     state.listWho="jugend"; state.listPick=new Set();
@@ -1210,23 +1300,26 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   $("leCancel").addEventListener("click",()=>show(state.editingList?"liste":"listen"));
   $("leSave").addEventListener("click",async()=>{
     if(!navigator.onLine){ toast("Listen anlegen und ändern geht nur mit Internetverbindung."); return; }
+    if($("leItemIn").value.trim()) addLeItem();
     const title=$("leName").value.trim(); if(!title){ toast("Bitte einen Titel eingeben."); return; }
-    const body={title,due:$("leDue").value||null,note:$("leNote").value.trim()};
+    const rsvp=$("leRsvp").checked;
+    if(!rsvp && !leItems.length){ toast("Bitte Zu-/Absage aktivieren oder mindestens einen Punkt zum Abgeben eintragen."); return; }
+    const body={title,due:$("leDue").value||null,note:$("leNote").value.trim(),rsvp,items:leItems,kind:rsvp?"rsvp":"collect"};
     const targets=state.editingList? [] : leTargets();
     if(!state.editingList && !targets.length){ toast("Bitte mindestens eine Person auswählen."); return; }
     $("leSave").disabled=true;
     try{
       if(state.editingList){
         const {data,error}=await sb.from("lists").update(body).eq("id",state.editingList).select().single(); if(error) throw error;
-        const l=state.lists.find(x=>x.id===state.editingList); Object.assign(l,data,{entries:l.entries});
+        const l=state.lists.find(x=>x.id===state.editingList); Object.assign(l,data,{entries:l.entries}); normList(l);
         saveCache(); toast("Liste gespeichert."); show("liste");
       }else{
-        const {data,error}=await sb.from("lists").insert({...body,kind:state.listKind}).select().single(); if(error) throw error;
-        data.entries={};
-        const rows=targets.map(m=>({list_id:data.id,member_id:m.id,status:"open",comment:""}));
+        const {data,error}=await sb.from("lists").insert(body).select().single(); if(error) throw error;
+        normList(data);
+        const rows=targets.map(m=>({list_id:data.id,member_id:m.id,status:"open",checks:{},comment:""}));
         state.lists.push(data);
         const r2=await sb.from("list_entries").upsert(rows); if(r2.error) throw r2.error;
-        rows.forEach(r=>data.entries[r.member_id]={status:"open",comment:""});
+        rows.forEach(r=>data.entries[r.member_id]=normEntry(r));
         saveCache(); state.currentList=data.id; state.onlyOpen=false; toast("Liste angelegt."); show("liste");
       }
     }catch(e){ fail(e); }
@@ -1234,7 +1327,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
   });
   $("leDelete").addEventListener("click",async()=>{
     const l=state.lists.find(x=>x.id===state.editingList); if(!l) return;
-    if(!confirm("Liste „"+l.title+"“ mit allen Rückmeldungen löschen?")) return;
+    if(!confirm("Liste „"+l.title+"“ mit allen Einträgen löschen?")) return;
     const {error}=await sb.from("lists").delete().eq("id",l.id);
     if(error){ fail(error,"Löschen"); return; }
     state.lists=state.lists.filter(x=>x.id!==l.id); setQueue(queue().filter(o=>!(o.t==="le"&&o.list_id===l.id))); saveCache(); toast("Liste gelöscht."); show("listen");
@@ -1252,7 +1345,12 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     });
     return sel;
   }
-  function openItemsOf(m){ return state.lists.filter(l=>!l.closed && l.entries[m.id] && l.entries[m.id].status==="open").map(l=>l.title); }
+  function openItemsOf(m){
+    const out=[];
+    state.lists.filter(l=>!l.closed && l.entries[m.id]).forEach(l=>missingOf(l,l.entries[m.id]).forEach(x=>
+      out.push(x===null? "Rückmeldung "+l.title : (x===l.title? x : x+" ("+l.title+")"))));
+    return out;
+  }
   function memberName(m,inactive){
     const d=el("div",{class:"name",text:m.name+(m.since?"  (seit "+fmtDate(m.since)+")":"")});
     const oi=inactive? [] : openItemsOf(m);
@@ -1530,7 +1628,7 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     const attendance=[]; state.services.forEach(s=>{ for(const mid in s.att) attendance.push({service_id:s.id,member_id:mid,status:s.att[mid]}); });
     const services=state.services.map(({att,...rest})=>rest);
     const lists=state.lists.map(({entries,...rest})=>rest), list_entries=[];
-    state.lists.forEach(l=>{ for(const mid in l.entries) list_entries.push({list_id:l.id,member_id:mid,status:l.entries[mid].status,comment:l.entries[mid].comment||""}); });
+    state.lists.forEach(l=>{ for(const mid in l.entries){ const e=l.entries[mid]; list_entries.push({list_id:l.id,member_id:mid,status:e.status,checks:e.checks,comment:e.comment||""}); } });
     const data={app:"jf-anwesenheit",version:3,exported:new Date().toISOString(),members:state.members,services,attendance,extra_hours:state.extra,lists,list_entries};
     downloadFile("JF_Anwesenheit_Sicherung_"+isoToday()+".json",JSON.stringify(data,null,1),"application/json");
     lsSet(LS.backup,Date.now()); $("backupNote").classList.add("hidden"); if(state.view==="mitglieder") renderMembers();
