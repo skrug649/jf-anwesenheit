@@ -431,10 +431,7 @@ tfoot td{font-weight:700; border-top:2px solid var(--line); border-bottom:0}
     <div class="card narrow">
       <label class="f">Titel
         <input id="leName" list="listTitles" autocomplete="off" placeholder="z. B. Kreiszeltlager 2027">
-        <datalist id="listTitles">
-          <option value="Kreiszeltlager"><option value="Ausflug"><option value="Wettbewerb"><option value="Jugendflamme">
-          <option value="Neumeldung Jugendfeuerwehr"><option value="Passbild"><option value="Einverständniserklärung Eltern"><option value="Mitgliedsbeitrag">
-        </datalist>
+        <datalist id="listTitles"></datalist>
       </label>
       <label class="chk-row"><input type="checkbox" id="leRsvp">
         <span><b>Zu- oder Absage abfragen</b><br><small>Für Veranstaltungen wie Zeltlager, Ausflug oder Wettbewerb.</small></span>
@@ -1352,7 +1349,30 @@ const SUPABASE_KEY = "sb_publishable_5dYBxonqN7UqMmUPZEw9wg_iwvCxEg4";
     const n=leTargets().length;
     $("leSave").textContent= state.editingList? "Änderungen speichern" : "Liste anlegen ("+n+(n===1?" Person)":" Personen)");
   }
+  const LIST_TITLES=["Kreiszeltlager","Ausflug","Wettbewerb","Jugendflamme","Neumeldung Jugendfeuerwehr","Passbild","Einverständniserklärung Eltern","Mitgliedsbeitrag"];
+  function fillListTitles(){
+    const dl=$("listTitles"); dl.textContent=""; const seen=new Set();
+    const today=isoToday();
+    // kommende Sonderdienste zuerst, nach Datum
+    state.services.filter(x=>x.kind==="special" && String(x.date)>=today && x.title)
+      .sort((a,b)=>String(a.date).localeCompare(String(b.date)))
+      .forEach(x=>{ const v=x.title; if(seen.has(v.toLowerCase())) return; seen.add(v.toLowerCase());
+        const o=el("option",{value:v}); o.label="Sonderdienst am "+fmtDate(x.date); dl.append(o); });
+    LIST_TITLES.forEach(v=>{ if(!seen.has(v.toLowerCase())){ seen.add(v.toLowerCase()); dl.append(el("option",{value:v})); } });
+  }
+  // Bei Auswahl eines Sonderdienstes: Zu-/Absage einschalten und Frist vorschlagen (eine Woche vorher)
+  $("leName").addEventListener("change",()=>{
+    if(state.editingList) return;
+    const v=$("leName").value.trim().toLowerCase(), today=isoToday();
+    const s=state.services.find(x=>x.kind==="special" && String(x.date)>=today && String(x.title||"").toLowerCase()===v);
+    if(!s) return;
+    $("leRsvp").checked=true;
+    if(!$("leDue").value){ const d=parseDate(s.date); d.setDate(d.getDate()-7);
+      const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+      if(iso>=today){ $("leDue").value=iso; toast("Rückgabe bis "+fmtDate(iso)+" vorgeschlagen (eine Woche vor dem Termin)."); } }
+  });
   function openListEditor(id){
+    fillListTitles();
     state.editingList=id||null; const l=id? state.lists.find(x=>x.id===id):null;
     $("leTitle").textContent=l? "Liste bearbeiten" : "Neue Liste";
     $("leName").value=l?.title||""; $("leDue").value=l?.due||""; $("leNote").value=l?.note||""; $("leItemIn").value="";
